@@ -17,6 +17,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static data.scripts.SCVE_ModPlugin.CAMPAIGN_MOD_PREFIX;
+import static data.scripts.SCVE_ModPlugin.MOD_PREFIX;
+
 public class SCVE_SaveVariant extends BaseHullMod {
 
     public static Logger log = Global.getLogger(SCVE_SaveVariant.class);
@@ -107,6 +110,8 @@ public class SCVE_SaveVariant extends BaseHullMod {
         sortedLists[3] = new ArrayList<>(variant.getSuppressedMods());
 
         for (ArrayList<String> list : sortedLists) {
+            // this mod's own hullmods (e.g. Officer Details) aren't part of the build
+            list.removeIf(id -> id.startsWith(MOD_PREFIX + "_") || id.startsWith(CAMPAIGN_MOD_PREFIX + "_"));
             Collections.sort(list);
         }
         return sortedLists;

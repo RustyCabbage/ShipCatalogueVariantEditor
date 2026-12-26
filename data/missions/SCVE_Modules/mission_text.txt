@@ -1,7 +1,7 @@
 Workaround for modular ships.
 
 Hold Q or W while clicking on the mission to toggle between hiding ships:
-    - heavy filter (removes HIDE_IN_CODEX) /
+    - heavy filter (removes HIDE_IN_CODEX and ships you haven't unlocked in the codex) /
     - light filter (removes restricted) /
     - no filter
 

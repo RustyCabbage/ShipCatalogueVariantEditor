@@ -15,13 +15,18 @@ public class SCVE_ComparatorUtils {
     public static final List<String> vanillaManufacturers = new ArrayList<>(Arrays.asList(
             "Low Tech", "Midline", "High Tech", "Pirate", "Luddic Path",
             "Hegemony", "XIV Battlegroup", "Lion's Guard", "Luddic Church", "Tri-Tachyon",
-            "Explorarium", "Remnant", "Unknown"
+            "Explorarium", "Remnant", "Threat", "Shrouded Dweller", "Unknown"
                                                                                          ));
 
     public static boolean isDamagedVersion(ShipHullSpecAPI hullSpec) {
         // isDHull() only checks if it has d-mods, thus including LP ships
         // but some mod ships can end in _d without being d-hulls, so include both
         return (hullSpec.isDHull() && hullSpec.getHullId().endsWith("_d"));
+    }
+
+    // doesn't check if the player has unlocked it, so that the order stays the same
+    public static boolean isCodexSpoiler(ShipHullSpecAPI hullSpec) {
+        return SCVE_Utils.isHiddenInCodex(hullSpec) || hullSpec.hasTag(Tags.CODEX_UNLOCKABLE);
     }
 
     //non-vanilla tech types go last using this method
@@ -58,8 +63,8 @@ public class SCVE_ComparatorUtils {
             ShipVariantAPI var2 = m2.getVariant();
             boolean isRestricted1 = m1.getHullSpec().hasTag(Tags.RESTRICTED);
             boolean isRestricted2 = m2.getHullSpec().hasTag(Tags.RESTRICTED);
-            boolean isHideFromCodex1 = m1.getHullSpec().getHints().contains(ShipHullSpecAPI.ShipTypeHints.HIDE_IN_CODEX);
-            boolean isHideFromCodex2 = m2.getHullSpec().getHints().contains(ShipHullSpecAPI.ShipTypeHints.HIDE_IN_CODEX);
+            boolean isHideFromCodex1 = isCodexSpoiler(m1.getHullSpec());
+            boolean isHideFromCodex2 = isCodexSpoiler(m2.getHullSpec());
             boolean isGoalVariant1 = var1.isGoalVariant();
             boolean isGoalVariant2 = var2.isGoalVariant();
             boolean isDHull1 = isDamagedVersion(var1.getHullSpec());

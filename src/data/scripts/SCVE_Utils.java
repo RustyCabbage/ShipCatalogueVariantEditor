@@ -7,6 +7,8 @@ import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetGoal;
 import com.fs.starfarer.api.fleet.FleetMemberType;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
+import com.fs.starfarer.api.impl.codex.CodexDataV2;
 import com.fs.starfarer.api.mission.FleetSide;
 import com.fs.starfarer.api.mission.MissionDefinitionAPI;
 import com.fs.starfarer.api.util.ListMap;
@@ -19,6 +21,7 @@ import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 
+import static data.scripts.SCVE_ComparatorUtils.isDamagedVersion;
 import static data.scripts.SCVE_ModPlugin.MOD_PREFIX;
 
 public class SCVE_Utils {
@@ -100,6 +103,19 @@ public class SCVE_Utils {
                 || (shipHullSpec.getManufacturer().equals(getString("commonTech")) && (!shipHullSpec.hasHullName() || shipHullSpec.getDesignation().isEmpty()))
                 || shipHullSpec.getHullId().equals("shuttlepod") // frick it has the same format as SWP arcade ships
                 || shipHullSpec.getHullId().startsWith("TAR_")); // literally can't find anything to block Practice Target hulls from the custom mission
+    }
+
+    public static boolean isHiddenInCodex(ShipHullSpecAPI shipHullSpec) {
+        // vanilla puts the tag on its (D) skins to declutter the codex, not because they are spoilers
+        return shipHullSpec.getHints().contains(ShipHullSpecAPI.ShipTypeHints.HIDE_IN_CODEX)
+                || (shipHullSpec.hasTag(Tags.HIDE_IN_CODEX) && !isDamagedVersion(shipHullSpec));
+    }
+
+    // codex unlocks are shared between all of the player's saves, so this also works from the main menu
+    public static boolean isLockedInCodex(ShipHullSpecAPI shipHullSpec) {
+        return shipHullSpec.hasTag(Tags.CODEX_UNLOCKABLE)
+                && !CodexDataV2.codexFullyUnlocked()
+                && !CodexDataV2.hasUnlockedEntryForShip(shipHullSpec.getHullId());
     }
 
     public static ListMap<String> getModToHullListMap(Set<String> blacklist) {
@@ -227,7 +243,7 @@ public class SCVE_Utils {
                     modToWingListMap.put(VANILLA_CATEGORY, sourceToWingListMap.getList(source));
                 } else {
                     for (ModSpecAPI modSpec : Global.getSettings().getModManager().getEnabledModsCopy()) {
-                        if (modSpec.isUtility() || source.contains(modSpec.getPath())) continue;
+                        if (modSpec.isUtility() || !source.contains(modSpec.getPath())) continue;
                         modToWingListMap.put(modSpec.getId(), sourceToWingListMap.getList(source));
                     }
                 }
