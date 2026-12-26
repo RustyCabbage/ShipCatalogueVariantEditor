@@ -31,13 +31,13 @@ class SCVE_OfficerWindow extends BaseCustomUIPanelPlugin {
     private static final int MAX_SKILL_LEVEL = 2;
     private static final int VISIBLE_SKILL_ROWS = 7;
     private static final float
-            WIDTH = 800f,
+            WIDTH = 850f,
             PAD = 10f,
             INNER_WIDTH = WIDTH - 2f * PAD,
             ROW_HEIGHT = 34f,
             ROW_PAD = 4f,
             ICON_SIZE = 32f,
-            SKILL_BUTTON_WIDTH = 62f,
+            SKILL_BUTTON_WIDTH = 60f,
             BUTTON_HEIGHT = 25f,
             LIST_HEIGHT = VISIBLE_SKILL_ROWS * (ROW_HEIGHT + ROW_PAD),
             HEIGHT = LIST_HEIGHT + 205f;
@@ -194,7 +194,7 @@ class SCVE_OfficerWindow extends BaseCustomUIPanelPlugin {
         float buttonsWidth = 3f * (SKILL_BUTTON_WIDTH + 3f);
         float nameWidth = width - ICON_SIZE - 5f - buttonsWidth;
         TooltipMakerAPI name = row.createUIElement(nameWidth, ROW_HEIGHT, false);
-        name.addPara(name.shortenString(skill.getName(), nameWidth - 5f), 9f);
+        name.addPara(name.shortenString(skill.getName(), nameWidth - 10f), 9f);
         row.addUIElement(name).inTL(x + ICON_SIZE + 5f, 0f);
 
         String[] labels = {getString("officerSkillNone"), getString("officerSkillNormal"), getString("officerSkillElite")};

@@ -37,6 +37,8 @@ public class SCVE_Utils {
             WEAPON_DATA_CSV = "data/weapons/weapon_data.csv",
             WING_DATA_CSV = "data/hulls/wing_data.csv";
 
+    // the stand-in ships of missions without any ships are named after the reason
+    private static final String[] STAND_IN_SHIP_NAMES = {"modNoMods", "modNoShips", "customNoFilters", "customNoShips", "validateNoShips"};
     // the variant validator names its ships after what is wrong with them
     public static final Set<String> validateMissionShipNames = new HashSet<>();
 
@@ -70,7 +72,15 @@ public class SCVE_Utils {
             return false;
         }
         // the player can't rename ships in missions
-        return ship.getName().startsWith(MOD_PREFIX + " ") || validateMissionShipNames.contains(ship.getName());
+        if (ship.getName().startsWith(MOD_PREFIX + " ") || validateMissionShipNames.contains(ship.getName())) {
+            return true;
+        }
+        for (String id : STAND_IN_SHIP_NAMES) {
+            if (ship.getName().equals(getString(id))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void initializeMission(MissionDefinitionAPI api, String playerTagline, String modId) {
