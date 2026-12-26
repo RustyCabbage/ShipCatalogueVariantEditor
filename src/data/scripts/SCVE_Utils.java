@@ -39,6 +39,8 @@ public class SCVE_Utils {
 
     // the stand-in ships of missions without any ships are named after the reason
     private static final String[] STAND_IN_SHIP_NAMES = {"modNoMods", "modNoShips", "customNoFilters", "customNoShips", "validateNoShips"};
+    // fills gaps in the modules mission
+    public static final String PLACEHOLDER_SHIP_NAME = "PLACEHOLDER";
     // the variant validator names its ships after what is wrong with them
     public static final Set<String> validateMissionShipNames = new HashSet<>();
 
@@ -73,6 +75,9 @@ public class SCVE_Utils {
         }
         // the player can't rename ships in missions
         if (ship.getName().startsWith(MOD_PREFIX + " ") || validateMissionShipNames.contains(ship.getName())) {
+            return true;
+        }
+        if (ship.getName().equals(PLACEHOLDER_SHIP_NAME)) {
             return true;
         }
         for (String id : STAND_IN_SHIP_NAMES) {

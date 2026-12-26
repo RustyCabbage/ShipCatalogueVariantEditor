@@ -58,7 +58,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
                     }
                     for (int i = 1; i < numModules; i++) {
                         api.addToFleet(FleetSide.PLAYER, Global.getSettings().getString("errorShipVariant"), FleetMemberType.SHIP,
-                                "PLACEHOLDER", false);
+                                PLACEHOLDER_SHIP_NAME, false);
                     }
                 }
             }

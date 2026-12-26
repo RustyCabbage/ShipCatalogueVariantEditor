@@ -335,7 +335,8 @@ public class SCVE_FilterUtils {
                     if (hullModSpec.getId().startsWith(MOD_PREFIX)) {
                         hullModSpec.setHidden(false);
                         hullModSpec.setHiddenEverywhere(false);
-                        hullModSpec.setDisplayName("{" + hullModSpec.getDisplayName() + "}");
+                        // the original name, since the variant validator applies the filter twice
+                        hullModSpec.setDisplayName("{" + ORIGINAL_HULLMOD_NAMES_MAP.get(hullModSpec.getId()) + "}");
                     }
                 }
                 break;
