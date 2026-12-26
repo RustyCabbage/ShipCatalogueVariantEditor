@@ -45,6 +45,8 @@ public class SCVE_FilterUtils {
     public static String CUSTOM_HULLMODS_PATH = "custom_hullmod_filter.csv";
 
     private static final String GachaSMods_MOD_ID = "GachaSMods";
+    private static final Set<String> OFFICER_HULLMODS = new HashSet<>(Arrays.asList(
+            "SCVE_addofficer", "SCVE_removeofficer", "SCVE_officerdetails"));
 
     public static void getOriginalData() {
         for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
@@ -313,11 +315,19 @@ public class SCVE_FilterUtils {
         }
     }
 
+    // with MagicLib, officers are set with a button in the refit screen instead of these hullmods
+    private static boolean isReplacedByOfficerButton(String hullModId) {
+        return SCVE_OfficerPlugin.isAvailable() && OFFICER_HULLMODS.contains(hullModId);
+    }
+
     public static void addExtraHullMods(int filterLevel) {
         switch (filterLevel) {
             case 1: // s-mods
                 for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
                     if (hullModSpec.getId().startsWith(GachaSMods_MOD_ID)) {
+                        continue;
+                    }
+                    if (isReplacedByOfficerButton(hullModSpec.getId())) {
                         continue;
                     }
                     if (hullModSpec.getId().startsWith(MOD_PREFIX)) {
@@ -343,6 +353,9 @@ public class SCVE_FilterUtils {
             case 3: // all mods todo: see if I need to reset these UI tags
                 for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
                     if (hullModSpec.getId().startsWith(GachaSMods_MOD_ID)) {
+                        continue;
+                    }
+                    if (isReplacedByOfficerButton(hullModSpec.getId())) {
                         continue;
                     }
                     if (hullModSpec.isHidden()) {
