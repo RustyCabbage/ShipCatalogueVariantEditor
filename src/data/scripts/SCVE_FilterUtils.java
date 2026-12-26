@@ -706,7 +706,7 @@ public class SCVE_FilterUtils {
     public static boolean validateArray(List<String> arrayToCheck, String operator, String value) {
         if (arrayToCheck.isEmpty()) return false;
         HashSet<String> arraySet = new HashSet<>(arrayToCheck);
-        ArrayList<String> valueArray = (ArrayList<String>) Arrays.asList(value.split("\\s*,\\s*"));
+        List<String> valueArray = Arrays.asList(value.split("\\s*,\\s*"));
         switch (operator) {
             case "contains":
             case "containsAny":
