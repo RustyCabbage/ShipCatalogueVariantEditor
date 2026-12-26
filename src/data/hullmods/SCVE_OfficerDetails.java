@@ -14,6 +14,7 @@ import java.awt.*;
 import java.util.List;
 
 import static data.scripts.SCVE_Utils.getString;
+import static data.scripts.SCVE_Utils.isInSCVEMission;
 
 public class SCVE_OfficerDetails extends BaseHullMod {
 
@@ -38,6 +39,11 @@ public class SCVE_OfficerDetails extends BaseHullMod {
             firstFrame = true;
         }
 
+    }
+
+    @Override
+    public boolean showInRefitScreenModPickerFor(ShipAPI ship) {
+        return isInSCVEMission(ship);
     }
 
     @Override

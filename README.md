@@ -13,4 +13,4 @@ Other Features:
 - Weapon/wing filters so you can also look at only the relevant mod gear (or mod gear + vanilla (or [REDACTED]^2 weapons))
 - Perma-modding s-mods in case you want to try out some builds without loading the campaign and doing a bunch of console commands
 - Officers on any ship in a mission, with the personality and skills you pick. Click the officer button in the refit screen (needs MagicLib)
-  - MagicLib is optional. Without it, use the Add Officer hullmod with `custom_officer.json` (hold X while clicking on the mission until extra hullmods are shown)
+  - MagicLib is optional. The Add Officer hullmod, which uses `custom_officer.json`, works in this mod's missions without it

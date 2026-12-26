@@ -22,7 +22,7 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
     private static Boolean available = null;
     private float timer = 0f;
 
-    /** Whether the officer button is used instead of the officer hullmods. */
+    /** Whether MagicLib is enabled and has what the officer button needs. */
     public static boolean isAvailable() {
         if (available == null) {
             available = false;

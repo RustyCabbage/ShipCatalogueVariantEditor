@@ -21,6 +21,7 @@ import java.awt.*;
 import java.io.IOException;
 
 import static data.scripts.SCVE_Utils.getString;
+import static data.scripts.SCVE_Utils.isInSCVEMission;
 
 public class SCVE_AddOfficer extends BaseHullMod {
 
@@ -47,6 +48,11 @@ public class SCVE_AddOfficer extends BaseHullMod {
     public void applyEffectsAfterShipCreation(ShipAPI ship, String id) {
         ship.getVariant().removeMod(spec.getId());
         ship.getVariant().removePermaMod(spec.getId());
+    }
+
+    @Override
+    public boolean showInRefitScreenModPickerFor(ShipAPI ship) {
+        return isInSCVEMission(ship);
     }
 
     @Override

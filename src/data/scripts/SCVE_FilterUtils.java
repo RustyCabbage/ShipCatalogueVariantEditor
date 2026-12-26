@@ -174,6 +174,7 @@ public class SCVE_FilterUtils {
         if (applyFilter) {
             applyFilter(api, modId);
         }
+        showOfficerHullMods();
         return new Vector3f(shipFilter, weaponWingFilter, hullModFilter);
     }
 
@@ -315,9 +316,13 @@ public class SCVE_FilterUtils {
         }
     }
 
-    // with MagicLib, officers are set with a button in the refit screen instead of these hullmods
-    private static boolean isReplacedByOfficerButton(String hullModId) {
-        return SCVE_OfficerPlugin.isAvailable() && OFFICER_HULLMODS.contains(hullModId);
+    // hullmod specs are shared by all missions, so SCVE_Utils.isInSCVEMission() keeps these out of the other ones
+    private static void showOfficerHullMods() {
+        for (String hullModId : OFFICER_HULLMODS) {
+            HullModSpecAPI hullModSpec = Global.getSettings().getHullModSpec(hullModId);
+            hullModSpec.setHidden(false);
+            hullModSpec.setDisplayName("{" + ORIGINAL_HULLMOD_NAMES_MAP.get(hullModId) + "}");
+        }
     }
 
     public static void addExtraHullMods(int filterLevel) {
@@ -325,9 +330,6 @@ public class SCVE_FilterUtils {
             case 1: // s-mods
                 for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
                     if (hullModSpec.getId().startsWith(GachaSMods_MOD_ID)) {
-                        continue;
-                    }
-                    if (isReplacedByOfficerButton(hullModSpec.getId())) {
                         continue;
                     }
                     if (hullModSpec.getId().startsWith(MOD_PREFIX)) {
@@ -353,9 +355,6 @@ public class SCVE_FilterUtils {
             case 3: // all mods todo: see if I need to reset these UI tags
                 for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
                     if (hullModSpec.getId().startsWith(GachaSMods_MOD_ID)) {
-                        continue;
-                    }
-                    if (isReplacedByOfficerButton(hullModSpec.getId())) {
                         continue;
                     }
                     if (hullModSpec.isHidden()) {

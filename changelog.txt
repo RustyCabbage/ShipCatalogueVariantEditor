@@ -4,7 +4,8 @@ Version 1.8.5
 - fixed the heavy and light weapon/wing filters using the wrong mods' wings
 - fixed a crash when using tags, hints or other list rules in the custom weapon, wing and hullmod filters
 - saved variants no longer include this mod's own hullmods, such as Officer Details
-- with MagicLib enabled, the mission refit screen has an officer button to pick the personality and skills in game. It replaces the officer hullmods and leaves nothing in the variant. MagicLib is optional: without it, the officer hullmods work as before
+- with MagicLib enabled, the mission refit screen has an officer button to pick the personality and skills in game. It leaves nothing in the variant. MagicLib is optional
+- the officer hullmods are now always listed in this mod's missions, whatever the hullmod filter, and never in other missions
 
 Version 1.8.4
 - removed some testing junk
