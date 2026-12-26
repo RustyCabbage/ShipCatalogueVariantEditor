@@ -4,7 +4,7 @@ See current filter rules at Starsector/mods/SCVE/custom_mission.csv
 Hold LEFT/RIGHT ARROW while clicking on the mission to switch through the different mods.
 
 Hold Q or W while clicking on the mission to toggle between hiding ships:
-    - heavy filter (removes HIDE_IN_CODEX) /
+    - heavy filter (removes HIDE_IN_CODEX and ships you haven't unlocked in the codex) /
     - light filter (removes restricted) /
     - no filter
 

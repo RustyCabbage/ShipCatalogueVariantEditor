@@ -113,7 +113,7 @@ public class SCVE_FilterUtils {
 
      Q - spoiler filter left
      W - spoiler filter right
-     0 = block all spoilers
+     0 = block all spoilers (including ships not yet unlocked in the player's codex)
      1 = block heavy spoilers
      2 = block no spoilers
 
@@ -242,7 +242,7 @@ public class SCVE_FilterUtils {
         switch (filterLevel) {
             case 0:
                 for (ShipHullSpecAPI shipHullSpec : Global.getSettings().getAllShipHullSpecs()) {
-                    if (shipHullSpec.hasTag(Tags.RESTRICTED) || shipHullSpec.getHints().contains(ShipHullSpecAPI.ShipTypeHints.HIDE_IN_CODEX)) {
+                    if (shipHullSpec.hasTag(Tags.RESTRICTED) || isHiddenInCodex(shipHullSpec) || isLockedInCodex(shipHullSpec)) {
                         filteredShips.add(shipHullSpec.getHullId());
                     }
                 }
