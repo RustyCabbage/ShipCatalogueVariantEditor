@@ -3,6 +3,7 @@ Version 1.8.5
 - the heavy ship filter now also hides ships you haven't unlocked in the codex
 - fixed the heavy and light weapon/wing filters using the wrong mods' wings
 - fixed a crash when using tags, hints or other list rules in the custom weapon, wing and hullmod filters
+- saved variants no longer include this mod's own hullmods, such as Officer Details
 
 Version 1.8.4
 - removed some testing junk
