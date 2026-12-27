@@ -9,6 +9,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import org.apache.log4j.Logger;
 
 import static data.scripts.SCVE_Utils.getString;
+import static data.scripts.SCVE_Utils.isInSCVEMission;
 
 public class SCVE_RemoveOfficer extends BaseHullMod {
 
@@ -32,6 +33,11 @@ public class SCVE_RemoveOfficer extends BaseHullMod {
         ship.getVariant().removePermaMod(spec.getId());
         ship.getVariant().removePermaMod(OFFICER_DETAILS_HULLMOD_ID);
         ship.getVariant().removeMod(OFFICER_DETAILS_HULLMOD_ID);
+    }
+
+    @Override
+    public boolean showInRefitScreenModPickerFor(ShipAPI ship) {
+        return isInSCVEMission(ship);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package data.scripts;
 
+import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.ModSpecAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -36,6 +37,13 @@ public class SCVE_Utils {
             WEAPON_DATA_CSV = "data/weapons/weapon_data.csv",
             WING_DATA_CSV = "data/hulls/wing_data.csv";
 
+    // the stand-in ships of missions without any ships are named after the reason
+    private static final String[] STAND_IN_SHIP_NAMES = {"modNoMods", "modNoShips", "customNoFilters", "customNoShips", "validateNoShips"};
+    // fills gaps in the modules mission
+    public static final String PLACEHOLDER_SHIP_NAME = "PLACEHOLDER";
+    // the variant validator names its ships after what is wrong with them
+    public static final Set<String> validateMissionShipNames = new HashSet<>();
+
     public static String getString(String id) {
         return Global.getSettings().getString(MOD_PREFIX, id);
     }
@@ -58,6 +66,26 @@ public class SCVE_Utils {
             }
         }
         return modulesSet;
+    }
+
+    /** Whether the ship is in a mission from this mod. Only for ships, not their modules. */
+    public static boolean isInSCVEMission(ShipAPI ship) {
+        if (Global.getSettings().getCurrentState() != GameState.TITLE || ship == null || ship.getName() == null) {
+            return false;
+        }
+        // the player can't rename ships in missions
+        if (ship.getName().startsWith(MOD_PREFIX + " ") || validateMissionShipNames.contains(ship.getName())) {
+            return true;
+        }
+        if (ship.getName().equals(PLACEHOLDER_SHIP_NAME)) {
+            return true;
+        }
+        for (String id : STAND_IN_SHIP_NAMES) {
+            if (ship.getName().equals(getString(id))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void initializeMission(MissionDefinitionAPI api, String playerTagline, String modId) {

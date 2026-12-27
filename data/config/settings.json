@@ -1,4 +1,9 @@
 {
+    # The officer button in mission refit. Does nothing without MagicLib.
+    "plugins": {
+        "SCVE_OfficerPlugin": "data.scripts.SCVE_OfficerPlugin",
+    },
+
     # SHIP FILTERS
     # 0 = block all spoilers (including ships you haven't unlocked in the codex)
     # 1 = block heavy spoilers
