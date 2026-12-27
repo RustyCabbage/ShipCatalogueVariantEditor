@@ -9,6 +9,9 @@ import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
 import org.apache.log4j.Logger;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.List;
 
 /**
@@ -46,13 +49,49 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
         }
         if (filtersChanged) {
             // the game sets the title before it loads the mission
-            missionTitle = findMissionTitle(Global.getSettings().getScreenPanel());
+            missionTitle = findMissionTitle(getMissionDetail());
             filteredMission = (missionTitle == null) ? null : missionTitle.getText();
             filtersChanged = false;
+            if (missionTitle == null) {
+                log.warn("Could not find the mission's title. The filters will stay on in other missions");
+            }
         } else if (missionTitle != null && !filteredMission.equals(missionTitle.getText())) {
             log.info("Undoing the filters for " + missionTitle.getText());
             SCVE_FilterUtils.restoreOriginalData(true, true, true);
         }
+    }
+
+    // the panel with the selected mission's title and fleet. It's inside a frame that the API can't look into, so this
+    // calls the mission screen's own function by name. If a game update changes it, the filters just aren't undone
+    private static UIPanelAPI getMissionDetail() {
+        try {
+            for (UIComponentAPI child : Global.getSettings().getScreenPanel().getChildrenCopy2()) {
+                Object detail = callIfPresent(child, "getMissionDetail");
+                if (detail instanceof UIPanelAPI) {
+                    return (UIPanelAPI) detail;
+                }
+            }
+        } catch (Throwable t) {
+            log.warn("Could not look up the selected mission", t);
+        }
+        return null;
+    }
+
+    // calls the public method with this name and no parameters. null if there isn't one
+    private static Object callIfPresent(Object object, String name) throws Throwable {
+        // the game doesn't let mods use this class by name
+        Class<?> methodClass = Class.forName("java.lang.reflect.Method", false, Class.class.getClassLoader());
+        MethodHandle getMethod = MethodHandles.lookup().findVirtual(Class.class, "getMethod",
+                MethodType.methodType(methodClass, String.class, Class[].class));
+        Object method;
+        try {
+            method = getMethod.invoke(object.getClass(), name, new Class<?>[0]);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+        MethodHandle invoke = MethodHandles.lookup().findVirtual(methodClass, "invoke",
+                MethodType.methodType(Object.class, Object.class, Object[].class));
+        return invoke.invoke(method, object, new Object[0]);
     }
 
     private static LabelAPI findMissionTitle(UIComponentAPI component) {

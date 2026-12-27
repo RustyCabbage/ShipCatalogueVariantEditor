@@ -62,9 +62,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
             if (isMissingPhaseCloak(variant.getHullSpec())) {
                 String hullId = variant.getHullSpec().getHullId();
                 log.error("ERROR: " + variantId + " (hull " + hullId + ") HAS A PHASE CLOAK WITH NO VALID DEFENSE ID");
-                if (hullsWithoutPhaseCloak.add(hullId)) {
-                    api.addBriefingItem(String.format(getString("validatePhaseCloak"), hullId));
-                }
+                hullsWithoutPhaseCloak.add(hullId);
                 continue;
             }
             // check for over max OP
@@ -184,6 +182,12 @@ public class MissionDefinition implements MissionDefinitionPlugin {
                     badFleetMemberMap.put(member, error);
                 }
             }
+        }
+        if (!hullsWithoutPhaseCloak.isEmpty()) { // has to fit on one line
+            String hulls = (hullsWithoutPhaseCloak.size() == 1)
+                    ? hullsWithoutPhaseCloak.iterator().next()
+                    : String.format(getString("validatePhaseCloakSeveral"), hullsWithoutPhaseCloak.size());
+            api.addBriefingItem(getString("validatePhaseCloak") + hulls);
         }
         if (badFleetMemberMap.entrySet().isEmpty()) {
             api.addToFleet(FleetSide.PLAYER, Global.getSettings().getString("errorShipVariant"), FleetMemberType.SHIP,

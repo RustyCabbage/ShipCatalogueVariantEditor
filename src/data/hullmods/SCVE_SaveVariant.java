@@ -162,9 +162,13 @@ public class SCVE_SaveVariant extends BaseHullMod {
         List<WeaponGroupSpec> weaponGroups = new ArrayList<>();
         List<String> ungroupedSlots = new ArrayList<>(variant.getNonBuiltInWeaponSlots());
         for (WeaponGroupSpec weaponGroup : variant.getWeaponGroups()) {
-            if (weaponGroup.getSlots().isEmpty()) continue;
-            weaponGroups.add(weaponGroup.clone());
             ungroupedSlots.removeAll(weaponGroup.getSlots());
+            WeaponGroupSpec filledSlots = weaponGroup.clone();
+            // the game can't load a variant with an empty slot in a group, but some of its own variants have them
+            filledSlots.getSlots().removeIf(slotId -> variant.getWeaponId(slotId) == null);
+            if (!filledSlots.getSlots().isEmpty()) {
+                weaponGroups.add(filledSlots);
+            }
         }
         if (ungroupedSlots.isEmpty()) {
             return weaponGroups;
