@@ -72,6 +72,7 @@ public class SCVE_FilterUtils {
     }
 
     public static void restoreOriginalData(boolean restoreWeapons, boolean restoreWings, boolean restoreHullmods) {
+        SCVE_FilterResetPlugin.reportFiltersRestored();
         if (restoreWeapons) {
             for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
                 weapon.getTags().clear();
@@ -175,6 +176,7 @@ public class SCVE_FilterUtils {
             applyFilter(api, modId);
         }
         showOfficerHullMods();
+        SCVE_FilterResetPlugin.reportFiltersSet();
         return new Vector3f(shipFilter, weaponWingFilter, hullModFilter);
     }
 
