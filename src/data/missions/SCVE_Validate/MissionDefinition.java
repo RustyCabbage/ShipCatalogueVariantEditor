@@ -16,7 +16,9 @@ import org.apache.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import static data.scripts.SCVE_ComparatorUtils.memberComparator;
@@ -37,6 +39,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
 
         HashMap<String, Integer> maxCapsAndVents = getMaxCapsAndVents();
         TreeMap<FleetMemberAPI, String> badFleetMemberMap = new TreeMap<>(memberComparator);
+        Set<String> hullsWithoutPhaseCloak = new HashSet<>();
 
         for (String variantId : Global.getSettings().getAllVariantIds()) {
             ShipVariantAPI variant = Global.getSettings().getVariant(variantId);
@@ -53,6 +56,13 @@ public class MissionDefinition implements MissionDefinitionPlugin {
                 continue;
             }
             if (!validateHullSpecExcludingFighters(variant.getHullSpec(), allModules)) {
+                continue;
+            }
+            // can't be shown in the list, the game would crash
+            if (isMissingPhaseCloak(variant.getHullSpec())) {
+                String hullId = variant.getHullSpec().getHullId();
+                log.error("ERROR: " + variantId + " (hull " + hullId + ") HAS A PHASE CLOAK WITH NO VALID DEFENSE ID");
+                hullsWithoutPhaseCloak.add(hullId);
                 continue;
             }
             // check for over max OP
@@ -172,6 +182,12 @@ public class MissionDefinition implements MissionDefinitionPlugin {
                     badFleetMemberMap.put(member, error);
                 }
             }
+        }
+        if (!hullsWithoutPhaseCloak.isEmpty()) { // has to fit on one line
+            String hulls = (hullsWithoutPhaseCloak.size() == 1)
+                    ? hullsWithoutPhaseCloak.iterator().next()
+                    : String.format(getString("validatePhaseCloakSeveral"), hullsWithoutPhaseCloak.size());
+            api.addBriefingItem(getString("validatePhaseCloak") + hulls);
         }
         if (badFleetMemberMap.entrySet().isEmpty()) {
             api.addToFleet(FleetSide.PLAYER, Global.getSettings().getString("errorShipVariant"), FleetMemberType.SHIP,

@@ -72,6 +72,7 @@ public class SCVE_FilterUtils {
     }
 
     public static void restoreOriginalData(boolean restoreWeapons, boolean restoreWings, boolean restoreHullmods) {
+        SCVE_FilterResetPlugin.reportFiltersRestored();
         if (restoreWeapons) {
             for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
                 weapon.getTags().clear();
@@ -175,6 +176,7 @@ public class SCVE_FilterUtils {
             applyFilter(api, modId);
         }
         showOfficerHullMods();
+        SCVE_FilterResetPlugin.reportFiltersSet();
         return new Vector3f(shipFilter, weaponWingFilter, hullModFilter);
     }
 
@@ -525,7 +527,8 @@ public class SCVE_FilterUtils {
                 return weaponSpec.getProjectileSpec() instanceof ProjectileSpecAPI
                         && validateFloat(((ProjectileSpecAPI) weaponSpec.getProjectileSpec()).getMoveSpeed(null, null), operator, value);
             case "proj hitpoints":
-                return weaponSpec.getProjectileSpec() instanceof ProjectileSpecAPI
+                // only missiles have hitpoints
+                return weaponSpec.getProjectileSpec() instanceof MissileSpecAPI
                         && validateFloat(((MissileSpecAPI) weaponSpec.getProjectileSpec()).getHullSpec().getHitpoints(), operator, value);
             // OTHER
             case "knownWeapons":
@@ -647,9 +650,9 @@ public class SCVE_FilterUtils {
             case "script":
                 return validateString(hullModSpec.getEffectClass(), operator, value);
             case "description":
-                return validateString(hullModSpec.getDescription(ShipAPI.HullSize.DEFAULT), operator, value);
+                return validateString(getDescription(hullModSpec), operator, value);
             case "sMod description":
-                return validateString(hullModSpec.getSModDescription(ShipAPI.HullSize.DEFAULT), operator, value);
+                return validateString(getSModDescription(hullModSpec), operator, value);
             // ARRAYS
             case "tags":
                 return validateArray(new ArrayList<>(hullModSpec.getTags()), operator, value);
@@ -676,6 +679,25 @@ public class SCVE_FilterUtils {
             default:
                 log.error("Unexpected parameter: " + stat);
                 return false;
+        }
+    }
+
+    // some hullmods need a ship to fill in the numbers in their description, and throw an exception without one
+    private static String getDescription(HullModSpecAPI hullModSpec) {
+        try {
+            return hullModSpec.getDescription(ShipAPI.HullSize.DEFAULT);
+        } catch (RuntimeException e) {
+            log.info("Using the description of " + hullModSpec.getId() + " without its numbers: " + e);
+            return hullModSpec.getDescriptionFormat();
+        }
+    }
+
+    private static String getSModDescription(HullModSpecAPI hullModSpec) {
+        try {
+            return hullModSpec.getSModDescription(ShipAPI.HullSize.DEFAULT);
+        } catch (RuntimeException e) { // there's no way to get this one without its numbers
+            log.info("Can't read the s-mod description of " + hullModSpec.getId() + ": " + e);
+            return null;
         }
     }
 

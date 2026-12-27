@@ -3,6 +3,7 @@ package data.scripts;
 import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.ModSpecAPI;
+import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
@@ -107,8 +108,14 @@ public class SCVE_Utils {
         }
     }
 
+    /** Whether the hull has a phase cloak that doesn't exist. The game crashes when it tries to draw one of these. */
+    public static boolean isMissingPhaseCloak(ShipHullSpecAPI shipHullSpec) {
+        return shipHullSpec.getShieldType() == ShieldAPI.ShieldType.PHASE
+                && Global.getSettings().getShipSystemSpec(shipHullSpec.getShipDefenseId()) == null;
+    }
+
     public static boolean validateHullSpec(ShipHullSpecAPI shipHullSpec, Set<String> blacklist) {
-        if (shipHullSpec.isDefaultDHull()) {
+        if (shipHullSpec.isDefaultDHull() || isMissingPhaseCloak(shipHullSpec)) {
             return false;
         } else return !(shipHullSpec.getHullSize() == ShipAPI.HullSize.FIGHTER
                 || shipHullSpec.getHints().contains(ShipHullSpecAPI.ShipTypeHints.STATION)
