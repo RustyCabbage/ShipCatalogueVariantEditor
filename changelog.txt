@@ -6,6 +6,9 @@ Version 1.8.5
 - saved variants no longer include this mod's own hullmods, such as Officer Details
 - with MagicLib enabled, the mission refit screen has an officer button to pick the personality and skills in game. It leaves nothing in the variant. MagicLib is optional
 - the officer hullmods are now always listed in this mod's missions, whatever the hullmod filter, and never in other missions
+- fixed the variant validator crashing the game when a mod has a fighter or ship with a broken phase cloak. It names the hull instead
+- fixed errors with the "proj hitpoints" and "description" rules in the custom filters
+- fixed saved variants losing parts: modules with the same hull but different loadouts, modules of modules, weapons without a weapon group and s-modded built-in hullmods
 
 Version 1.8.4
 - removed some testing junk

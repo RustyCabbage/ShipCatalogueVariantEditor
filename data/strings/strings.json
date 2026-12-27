@@ -62,6 +62,7 @@
     "officerSkillElite": "Elite",
     "validateNoShips": "No ships are broken, yay!",
     "validateTagline": "Erroneous Ships and Fighters",
+    "validatePhaseCloak": "ERROR: %s has a phase cloak without a valid defense id, not shown because it would crash the game",
     "validateSeparator": "|",
     "validateOverMaxOP": ">MAX OP",
     "validateUnderMaxOP": "<MAX OP",
