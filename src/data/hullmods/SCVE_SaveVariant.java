@@ -161,6 +161,7 @@ public class SCVE_SaveVariant extends BaseHullMod {
     private List<WeaponGroupSpec> getAllWeaponGroups(ShipVariantAPI variant) {
         List<WeaponGroupSpec> weaponGroups = new ArrayList<>();
         List<String> ungroupedSlots = new ArrayList<>(variant.getNonBuiltInWeaponSlots());
+        ungroupedSlots.removeIf(slotId -> variant.getWeaponId(slotId) == null);
         for (WeaponGroupSpec weaponGroup : variant.getWeaponGroups()) {
             ungroupedSlots.removeAll(weaponGroup.getSlots());
             WeaponGroupSpec filledSlots = weaponGroup.clone();
