@@ -54,7 +54,7 @@
     "filterDefaultName": "Filter %s",
     "filterNew": "New filter",
     "filterDelete": "Delete filter",
-    "filterRules": "Rules (joined by 'or': only one of them has to match)",
+    "filterRules": "Rules (click 'and' or 'or' to switch. 'or' is checked first: A and B or C = A and (B or C))",
     "filterNoRules": "No rules yet, so everything matches.",
     "filterAnd": "and",
     "filterOr": "or",
