@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
@@ -15,13 +16,18 @@ import org.magiclib.util.reflection.boxed.BoxedRefitTab;
 import static data.scripts.SCVE_Utils.getString;
 
 /**
- * The officer portrait and button on the mission refit screen, in the spot where the campaign shows the captain.
+ * The officer portrait and button on the mission refit screen, in the spot where the campaign shows the captain. Next to
+ * it is a button to save the ship, which replaces the {Save Variant} hullmod.
  * The only class that uses MagicLib. Don't touch it without checking SCVE_OfficerPlugin.isAvailable() first.
  */
 class SCVE_OfficerButton extends BaseCustomUIPanelPlugin {
 
     // same place and size as the captain's portrait in the campaign
-    private static final float X = 4f, Y = 56f, WIDTH = 250f, PORTRAIT_SIZE = 99f;
+    private static final float X = 4f, Y = 56f, OFFICER_WIDTH = 245f, SAVE_WIDTH = 110f, PORTRAIT_SIZE = 99f, BUTTON_HEIGHT = 25f;
+
+    private enum Action {OFFICER, SAVE, GOAL_VARIANT}
+
+    private static boolean saveAsGoalVariant = false; // until the game is closed
 
     private static CustomPanelAPI current = null;
     private static UIPanelAPI currentParent = null;
@@ -66,7 +72,7 @@ class SCVE_OfficerButton extends BaseCustomUIPanelPlugin {
         return plugin != null && Boolean.TRUE.equals(ReflectionUtils.invoke(plugin, "isStockVariantEditor"));
     }
 
-    private static void remove() {
+    static void remove() {
         if (current != null && currentParent != null) {
             currentParent.removeComponent(current);
         }
@@ -80,14 +86,14 @@ class SCVE_OfficerButton extends BaseCustomUIPanelPlugin {
         PersonAPI captain = member.getCaptain();
         boolean hasOfficer = SCVE_OfficerWindow.hasOfficer(member);
 
-        CustomPanelAPI panel = Global.getSettings().createCustom(WIDTH, PORTRAIT_SIZE, new SCVE_OfficerButton());
+        CustomPanelAPI panel = Global.getSettings().createCustom(OFFICER_WIDTH + SAVE_WIDTH, PORTRAIT_SIZE, new SCVE_OfficerButton());
 
         String portrait = hasOfficer ? captain.getPortraitSprite() : Global.getSettings().getSpriteName("misc", "default_portrait");
         TooltipMakerAPI image = panel.createUIElement(PORTRAIT_SIZE, PORTRAIT_SIZE, false);
         image.addImage(portrait, PORTRAIT_SIZE, PORTRAIT_SIZE, 0f);
         panel.addUIElement(image).inTL(0f, 0f);
 
-        float textWidth = WIDTH - PORTRAIT_SIZE - 10f;
+        float textWidth = OFFICER_WIDTH - PORTRAIT_SIZE - 10f;
         TooltipMakerAPI text = panel.createUIElement(textWidth, PORTRAIT_SIZE, false);
         if (hasOfficer) {
             text.addPara(captain.getNameString(), Misc.getBasePlayerColor(), 0f);
@@ -95,8 +101,16 @@ class SCVE_OfficerButton extends BaseCustomUIPanelPlugin {
         } else {
             text.addPara(getString("officerNone"), Misc.getGrayColor(), 0f);
         }
-        text.addButton(getString(hasOfficer ? "officerEdit" : "officerAdd"), "open", textWidth - 10f, 25f, 10f);
+        text.addButton(getString(hasOfficer ? "officerEdit" : "officerAdd"), Action.OFFICER, textWidth - 10f, BUTTON_HEIGHT, 10f);
         panel.addUIElement(text).inTL(PORTRAIT_SIZE + 5f, 0f);
+
+        TooltipMakerAPI save = panel.createUIElement(SAVE_WIDTH, PORTRAIT_SIZE, false);
+        save.addButton(getString("saveButton"), Action.SAVE, SAVE_WIDTH - 5f, BUTTON_HEIGHT, 0f);
+        ButtonAPI goalVariant = save.addAreaCheckbox(getString("saveGoalVariant"), Action.GOAL_VARIANT,
+                                                     Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(),
+                                                     SAVE_WIDTH - 5f, BUTTON_HEIGHT, 5f);
+        goalVariant.setChecked(saveAsGoalVariant);
+        panel.addUIElement(save).inTL(OFFICER_WIDTH, 0f);
 
         parent.addComponent(panel).inTL(X, Y);
         current = panel;
@@ -107,8 +121,19 @@ class SCVE_OfficerButton extends BaseCustomUIPanelPlugin {
 
     @Override
     public void buttonPressed(Object buttonId) {
+        if (buttonId == Action.GOAL_VARIANT) { // the checkbox toggles itself
+            saveAsGoalVariant = !saveAsGoalVariant;
+            return;
+        }
         final FleetMemberAPI member = currentMember;
         if (member == null) {
+            return;
+        }
+        if (buttonId == Action.SAVE) {
+            BoxedRefitTab refit = BoxedRefitTab.get();
+            if (refit != null && refit.getCurrentVariant() != null) {
+                SCVE_SavedVariants.saveAndReport(refit.getCurrentVariant(), saveAsGoalVariant);
+            }
             return;
         }
         SCVE_OfficerWindow.show(member, new SCVE_OfficerWindow.Listener() {

@@ -1,0 +1,9 @@
+Every ship you saved in the refit screen, with the "Save variant" button (needs MagicLib) or the {Save Variant} hullmod.
+
+Changes you make here are gone when you select the mission again, unless you save the ship. Saving never overwrites another variant: a changed ship gets a new file with a number. To remove a ship from this list, delete its file in Starsector/saves/common/SCVE.
+
+The ship filter (Q or W) doesn't hide any ships here.
+
+Hold A or S while clicking on the mission to toggle between hiding weapons/wings.
+Hold Z or X while clicking on the mission to toggle showing/hiding additional hullmods.
+Hold SPACE while clicking on the mission to restore default weapon/wing/hullmod availability.

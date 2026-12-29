@@ -16,6 +16,7 @@ import java.awt.*;
 import java.util.*;
 import java.util.List;
 
+import static data.scripts.SCVE_Message.drawRect;
 import static data.scripts.SCVE_Utils.getString;
 
 /** The window to pick an officer's personality and skills in the mission refit screen. */
@@ -330,11 +331,6 @@ class SCVE_OfficerWindow extends BaseCustomUIPanelPlugin {
         drawRect(x - 1f, y - 1f, w + 2f, h + 2f, Misc.getDarkPlayerColor(), alphaMult);
         drawRect(x, y, w, h, Color.BLACK, alphaMult);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
-    }
-
-    private static void drawRect(float x, float y, float w, float h, Color color, float alpha) {
-        GL11.glColor4f(color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, alpha);
-        GL11.glRectf(x, y, x + w, y + h);
     }
 
     // the window's own buttons get the events first. Nothing goes through to the refit screen behind it
