@@ -48,9 +48,10 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
             OR_WIDTH = 50f,
             STAT_WIDTH = 200f,
             OPERATOR_WIDTH = 140f,
-            VALUE_WIDTH = 215f,
+            VALUE_WIDTH = 190f,
             RANGE_WIDTH = 110f,
-            MOVE_WIDTH = 25f,
+            UP_WIDTH = 35f,
+            DOWN_WIDTH = 50f,
             REMOVE_WIDTH = 30f;
     private static final int PICKER_COLUMNS = 3, MAX_PICKER_OPTIONS = 1500, MAX_NAME_LENGTH = 40;
 
@@ -280,10 +281,10 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         }
         x += RANGE_WIDTH;
         boolean isAlone = group.rules.size() == 1;
-        addButton(row, "^", MOVE_WIDTH, x, y, !(isAlone && group == filter.groups.get(0)), () -> filter.move(rule, true));
-        x += MOVE_WIDTH + GAP;
-        addButton(row, "v", MOVE_WIDTH, x, y, !(isAlone && group == filter.groups.get(filter.groups.size() - 1)), () -> filter.move(rule, false));
-        x += MOVE_WIDTH + GAP;
+        addButton(row, getString("filterUp"), UP_WIDTH, x, y, !(isAlone && group == filter.groups.get(0)), () -> filter.move(rule, true));
+        x += UP_WIDTH + GAP;
+        addButton(row, getString("filterDown"), DOWN_WIDTH, x, y, !(isAlone && group == filter.groups.get(filter.groups.size() - 1)), () -> filter.move(rule, false));
+        x += DOWN_WIDTH + GAP;
         addButton(row, "X", REMOVE_WIDTH, x, y, true, () -> filter.remove(rule));
     }
 
