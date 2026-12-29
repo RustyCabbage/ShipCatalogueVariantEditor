@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -72,8 +73,6 @@ public class SCVE_CustomFilter {
     }
 
     public static class Rule {
-        /** Whether it's enough if this or the rule before it matches. */
-        public boolean or = false;
         public final Stat stat;
         public Operator operator;
         /** What was typed. */
@@ -196,11 +195,63 @@ public class SCVE_CustomFilter {
         private String getValueText() {
             return operator.isPicked() ? String.join(", ", picked) : text;
         }
+
+        private JSONObject toJson() throws JSONException {
+            JSONObject json = new JSONObject();
+            json.put("stat", stat.name);
+            json.put("operator", operator.name());
+            json.put("text", text);
+            JSONArray pickedJson = new JSONArray();
+            for (String option : picked) {
+                pickedJson.put(option);
+            }
+            json.put("picked", pickedJson);
+            return json;
+        }
+
+        // null if the stat isn't known
+        private static Rule fromJson(Map<String, Stat> stats, JSONObject json) {
+            Stat stat = (json == null) ? null : stats.get(json.optString("stat"));
+            if (stat == null) {
+                return null;
+            }
+            Rule rule = new Rule(stat);
+            rule.text = json.optString("text");
+            for (Operator operator : Operator.getAll(stat.kind)) {
+                if (operator.name().equals(json.optString("operator"))) {
+                    rule.operator = operator;
+                }
+            }
+            JSONArray pickedJson = json.optJSONArray("picked");
+            for (int i = 0; pickedJson != null && i < pickedJson.length(); i++) {
+                rule.picked.add(pickedJson.optString(i));
+            }
+            return rule;
+        }
+    }
+
+    /** Rules in brackets. */
+    public static class Group {
+        public final List<Rule> rules = new ArrayList<>();
+        /** Whether one matching rule is enough. Otherwise all of them have to match. */
+        public boolean or = false;
+
+        private boolean matches(String id) {
+            for (Rule rule : rules) {
+                if (rule.matches(id) == or) {
+                    return or;
+                }
+            }
+            return !or;
+        }
     }
 
     public final Type type;
     public String name;
-    public final List<Rule> rules = new ArrayList<>();
+    /** None of them is empty. */
+    public final List<Group> groups = new ArrayList<>();
+    /** Whether one matching group is enough. Otherwise all of them have to match. */
+    public boolean orBetweenGroups = true;
     /** Also show restricted weapons or wings. */
     public boolean showRestricted = false;
     /** What the ships are sorted by. null for the usual order. */
@@ -212,41 +263,56 @@ public class SCVE_CustomFilter {
         this.name = name;
     }
 
-    public List<Rule> getValidRules() {
-        List<Rule> validRules = new ArrayList<>();
-        for (Rule rule : rules) {
-            if (rule.isValid()) {
-                validRules.add(rule);
-            }
+    /** All rules, in the order that they're shown in. */
+    public List<Rule> getRules() {
+        List<Rule> rules = new ArrayList<>();
+        for (Group group : groups) {
+            rules.addAll(group.rules);
         }
+        return rules;
+    }
+
+    /** The rules with a value that makes sense. The others are ignored. */
+    public List<Rule> getValidRules() {
+        List<Rule> validRules = getRules();
+        validRules.removeIf(rule -> !rule.isValid());
         return validRules;
     }
 
-    /** Rules joined by "or" count as one: at least one of them has to match. Everything matches if there are no rules. */
-    public boolean matches(String id) {
-        return matches(id, getValidRules());
-    }
-
-    private static boolean matches(String id, List<Rule> validRules) {
-        boolean groupMatches = true;
-        for (int i = 0; i < validRules.size(); i++) {
-            Rule rule = validRules.get(i);
-            if (i > 0 && rule.or) {
-                groupMatches = groupMatches || rule.matches(id);
-            } else if (!groupMatches) {
-                return false;
-            } else {
-                groupMatches = rule.matches(id);
+    // without the rules that are ignored
+    private List<Group> getValidGroups() {
+        List<Group> validGroups = new ArrayList<>();
+        for (Group group : groups) {
+            Group validGroup = new Group();
+            validGroup.or = group.or;
+            validGroup.rules.addAll(group.rules);
+            validGroup.rules.removeIf(rule -> !rule.isValid());
+            if (!validGroup.rules.isEmpty()) {
+                validGroups.add(validGroup);
             }
         }
-        return groupMatches;
+        return validGroups;
+    }
+
+    /** Everything matches if there are no rules. */
+    public boolean matches(String id) {
+        return matches(id, getValidGroups());
+    }
+
+    private boolean matches(String id, List<Group> validGroups) {
+        for (Group group : validGroups) {
+            if (group.matches(id) == orBetweenGroups) {
+                return orBetweenGroups;
+            }
+        }
+        return validGroups.isEmpty() || !orBetweenGroups;
     }
 
     public List<String> getMatchingIds() {
-        List<Rule> validRules = getValidRules();
+        List<Group> validGroups = getValidGroups();
         List<String> ids = new ArrayList<>();
         for (String id : SCVE_FilterStats.getItemIds(type, showRestricted)) {
-            if (matches(id, validRules)) {
+            if (matches(id, validGroups)) {
                 ids.add(id);
             }
         }
@@ -255,14 +321,81 @@ public class SCVE_CustomFilter {
 
     /** For the briefing. */
     public String getDescription() {
-        StringBuilder description = new StringBuilder();
-        for (Rule rule : getValidRules()) {
-            if (description.length() > 0) {
-                description.append(rule.or ? " or " : ", ");
+        return join(getValidGroups(), rule -> rule.stat.name + " " + rule.operator.text + " " + rule.getValueText());
+    }
+
+    /** How the rules are combined, for example "(1 and 2) or 3". */
+    public String getFormula() {
+        List<Rule> rules = getRules();
+        return join(groups, rule -> String.valueOf(rules.indexOf(rule) + 1));
+    }
+
+    private String join(List<Group> groups, Function<Rule, String> toText) {
+        List<String> groupTexts = new ArrayList<>();
+        for (Group group : groups) {
+            List<String> ruleTexts = new ArrayList<>();
+            for (Rule rule : group.rules) {
+                ruleTexts.add(toText.apply(rule));
             }
-            description.append(rule.stat.name).append(" ").append(rule.operator.text).append(" ").append(rule.getValueText());
+            String text = String.join(getJoiner(group.or), ruleTexts);
+            groupTexts.add(groups.size() > 1 && ruleTexts.size() > 1 ? "(" + text + ")" : text);
         }
-        return description.toString();
+        return String.join(getJoiner(orBetweenGroups), groupTexts);
+    }
+
+    private static String getJoiner(boolean or) {
+        return " " + getString(or ? "filterOr" : "filterAnd") + " ";
+    }
+
+    // CHANGING THE GROUPS
+
+    /** Adds the rule to the last group. */
+    public void add(Rule rule, boolean inNewGroup) {
+        if (inNewGroup || groups.isEmpty()) {
+            groups.add(new Group());
+        }
+        groups.get(groups.size() - 1).rules.add(rule);
+    }
+
+    public void remove(Rule rule) {
+        for (Group group : groups) {
+            group.rules.remove(rule);
+        }
+        groups.removeIf(group -> group.rules.isEmpty());
+    }
+
+    public void replace(Rule rule, Rule newRule) {
+        for (Group group : groups) {
+            Collections.replaceAll(group.rules, rule, newRule);
+        }
+    }
+
+    /**
+     * Moves the rule one place up or down. At the edge of its group it first gets a group of its own, and then goes into
+     * the next group.
+     */
+    public void move(Rule rule, boolean up) {
+        int groupIndex = 0;
+        while (!groups.get(groupIndex).rules.contains(rule)) {
+            groupIndex++;
+        }
+        List<Rule> rules = groups.get(groupIndex).rules;
+        int index = rules.indexOf(rule), newIndex = index + (up ? -1 : 1);
+        if (newIndex >= 0 && newIndex < rules.size()) {
+            Collections.swap(rules, index, newIndex);
+        } else if (rules.size() > 1) {
+            rules.remove(index);
+            Group newGroup = new Group();
+            newGroup.rules.add(rule);
+            groups.add(up ? groupIndex : groupIndex + 1, newGroup);
+        } else {
+            int newGroupIndex = groupIndex + (up ? -1 : 1);
+            if (newGroupIndex >= 0 && newGroupIndex < groups.size()) {
+                List<Rule> newRules = groups.get(newGroupIndex).rules;
+                newRules.add(up ? newRules.size() : 0, rule);
+                groups.remove(groupIndex);
+            }
+        }
     }
 
     // SAVED FILTERS
@@ -366,21 +499,19 @@ public class SCVE_CustomFilter {
         if (sortBy != null) {
             json.put("sortBy", sortBy.name);
         }
-        JSONArray rulesJson = new JSONArray();
-        for (Rule rule : rules) {
-            JSONObject ruleJson = new JSONObject();
-            ruleJson.put("or", rule.or);
-            ruleJson.put("stat", rule.stat.name);
-            ruleJson.put("operator", rule.operator.name());
-            ruleJson.put("text", rule.text);
-            JSONArray pickedJson = new JSONArray();
-            for (String option : rule.picked) {
-                pickedJson.put(option);
+        json.put("orBetweenGroups", orBetweenGroups);
+        JSONArray groupsJson = new JSONArray();
+        for (Group group : groups) {
+            JSONArray rulesJson = new JSONArray();
+            for (Rule rule : group.rules) {
+                rulesJson.put(rule.toJson());
             }
-            ruleJson.put("picked", pickedJson);
-            rulesJson.put(ruleJson);
+            JSONObject groupJson = new JSONObject();
+            groupJson.put("or", group.or);
+            groupJson.put("rules", rulesJson);
+            groupsJson.put(groupJson);
         }
-        json.put("rules", rulesJson);
+        json.put("groups", groupsJson);
         return json;
     }
 
@@ -407,30 +538,54 @@ public class SCVE_CustomFilter {
         return filters;
     }
 
+    // from before there were groups. Rules joined by "or" counted as one there
+    private void addUngroupedRules(Map<String, Stat> stats, JSONArray rulesJson) {
+        for (int i = 0; rulesJson != null && i < rulesJson.length(); i++) {
+            Rule rule = Rule.fromJson(stats, rulesJson.optJSONObject(i));
+            if (rule == null) continue;
+            // rules that were ignored didn't separate the others
+            boolean or = rulesJson.optJSONObject(i).optBoolean("or") && !groups.isEmpty();
+            add(rule, rule.isValid() && !or);
+            groups.get(groups.size() - 1).or |= rule.isValid() && or;
+        }
+        orBetweenGroups = false;
+        if (groups.stream().noneMatch(group -> group.or)) { // only "and"
+            List<Rule> rules = getRules();
+            groups.clear();
+            for (Rule rule : rules) {
+                add(rule, false);
+            }
+        }
+        if (groups.size() < 2) {
+            orBetweenGroups = true; // the usual setting for the next group
+        }
+    }
+
     private static SCVE_CustomFilter fromJson(Type type, JSONObject json) {
         Map<String, Stat> stats = SCVE_FilterStats.getStats(type);
         SCVE_CustomFilter filter = new SCVE_CustomFilter(type, json.optString("name"));
         filter.showRestricted = json.optBoolean("showRestricted");
         filter.highestFirst = json.optBoolean("highestFirst", true);
         filter.sortBy = stats.get(json.optString("sortBy"));
-        JSONArray rulesJson = json.optJSONArray("rules");
-        for (int i = 0; rulesJson != null && i < rulesJson.length(); i++) {
-            JSONObject ruleJson = rulesJson.optJSONObject(i);
-            Stat stat = (ruleJson == null) ? null : stats.get(ruleJson.optString("stat"));
-            if (stat == null) continue;
-            Rule rule = new Rule(stat);
-            rule.or = ruleJson.optBoolean("or");
-            rule.text = ruleJson.optString("text");
-            for (Operator operator : Operator.getAll(stat.kind)) {
-                if (operator.name().equals(ruleJson.optString("operator"))) {
-                    rule.operator = operator;
+        filter.orBetweenGroups = json.optBoolean("orBetweenGroups", true);
+        JSONArray groupsJson = json.optJSONArray("groups");
+        if (groupsJson == null) {
+            filter.addUngroupedRules(stats, json.optJSONArray("rules"));
+        }
+        for (int i = 0; groupsJson != null && i < groupsJson.length(); i++) {
+            JSONObject groupJson = groupsJson.optJSONObject(i);
+            JSONArray rulesJson = (groupJson == null) ? null : groupJson.optJSONArray("rules");
+            Group group = new Group();
+            for (int j = 0; rulesJson != null && j < rulesJson.length(); j++) {
+                Rule rule = Rule.fromJson(stats, rulesJson.optJSONObject(j));
+                if (rule != null) {
+                    group.rules.add(rule);
                 }
             }
-            JSONArray pickedJson = ruleJson.optJSONArray("picked");
-            for (int j = 0; pickedJson != null && j < pickedJson.length(); j++) {
-                rule.picked.add(pickedJson.optString(j));
+            if (!group.rules.isEmpty()) {
+                group.or = groupJson.optBoolean("or");
+                filter.groups.add(group);
             }
-            filter.rules.add(rule);
         }
         return filter;
     }

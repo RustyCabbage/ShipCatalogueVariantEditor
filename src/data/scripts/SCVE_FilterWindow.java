@@ -6,6 +6,7 @@ import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 import data.scripts.SCVE_CustomFilter.FilterList;
+import data.scripts.SCVE_CustomFilter.Group;
 import data.scripts.SCVE_CustomFilter.Operator;
 import data.scripts.SCVE_CustomFilter.Rule;
 import data.scripts.SCVE_FilterStats.Kind;
@@ -39,14 +40,18 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
             GAP = 5f,
             BUTTON_HEIGHT = 25f,
             ROW_HEIGHT = 32f,
+            ROW_PAD = (ROW_HEIGHT - BUTTON_HEIGHT) / 2f,
             LIST_TOP = 150f,
             LIST_HEIGHT = 350f,
             SCROLLBAR_WIDTH = 15f,
+            NUMBER_WIDTH = 25f,
             OR_WIDTH = 50f,
-            STAT_WIDTH = 220f,
+            STAT_WIDTH = 200f,
             OPERATOR_WIDTH = 140f,
-            VALUE_WIDTH = 270f,
-            RANGE_WIDTH = 125f,
+            VALUE_WIDTH = 190f,
+            RANGE_WIDTH = 110f,
+            UP_WIDTH = 35f,
+            DOWN_WIDTH = 50f,
             REMOVE_WIDTH = 30f;
     private static final int PICKER_COLUMNS = 3, MAX_PICKER_OPTIONS = 1500, MAX_NAME_LENGTH = 40;
 
@@ -127,13 +132,18 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         parent.addComponent(panel).inMid();
         parent.bringComponentToTop(panel);
         if (list.getExternalScroller() != null) {
-            float maxRulesScroll = Math.max(0f, getFilter().rules.size() * ROW_HEIGHT - LIST_HEIGHT);
+            float maxRulesScroll = Math.max(0f, getRowsHeight(getFilter()) - LIST_HEIGHT);
             list.getExternalScroller().setYOffset(picker == null ? Math.min(rulesScroll, maxRulesScroll) : pickerScroll);
         }
     }
 
     private float getScroll() {
         return (list == null || list.getExternalScroller() == null) ? 0f : list.getExternalScroller().getYOffset();
+    }
+
+    private static float getRowsHeight(SCVE_CustomFilter filter) {
+        // one row between each two groups
+        return (filter.getRules().size() + Math.max(0, filter.groups.size() - 1)) * ROW_HEIGHT;
     }
 
     // THE FILTER
@@ -169,32 +179,36 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         });
 
         TooltipMakerAPI heading = panel.createUIElement(INNER_WIDTH, 25f, false);
-        heading.addSectionHeading(getString("filterRules"), Alignment.MID, 0f);
+        String formula = filter.getRules().size() > 1 ? ": " + filter.getFormula() : "";
+        heading.addSectionHeading(heading.shortenString(getString("filterRules") + formula, INNER_WIDTH - 20f), Alignment.MID, 0f);
         panel.addUIElement(heading).inTL(PAD, 115f);
 
-        float rowsHeight = filter.rules.size() * ROW_HEIGHT;
-        list = panel.createUIElement(INNER_WIDTH, LIST_HEIGHT, rowsHeight > LIST_HEIGHT);
-        if (filter.rules.isEmpty()) {
+        list = panel.createUIElement(INNER_WIDTH, LIST_HEIGHT, getRowsHeight(filter) > LIST_HEIGHT);
+        if (filter.groups.isEmpty()) {
             list.addPara(getString("filterNoRules"), Misc.getGrayColor(), PAD);
         }
-        for (int i = 0; i < filter.rules.size(); i++) {
-            CustomPanelAPI row = panel.createCustomPanel(INNER_WIDTH - SCROLLBAR_WIDTH, ROW_HEIGHT, new RowPlugin());
-            addRule(row, filter, i);
-            list.addCustom(row, 0f);
+        int number = 1;
+        for (Group group : filter.groups) {
+            if (number > 1) {
+                CustomPanelAPI row = createRow();
+                addButton(row, getString(filter.orBetweenGroups ? "filterOr" : "filterAnd"), OR_WIDTH, 0f, ROW_PAD, true,
+                          () -> filter.orBetweenGroups = !filter.orBetweenGroups);
+                addText(row, getString("filterBetweenGroups"), 500f, OR_WIDTH + 2f * GAP, ROW_PAD, Alignment.LMID, Misc.getGrayColor());
+                list.addCustom(row, 0f);
+            }
+            for (Rule rule : group.rules) {
+                CustomPanelAPI row = createRow();
+                addRule(row, filter, group, rule, number);
+                list.addCustom(row, 0f);
+                number++;
+            }
         }
         panel.addUIElement(list).inTL(PAD, LIST_TOP);
 
         // below the rules
         y = LIST_TOP + LIST_HEIGHT + GAP;
-        addButton(panel, getString("filterAddRule"), 130f, PAD, y, true, () -> pickStat(getString("filterPickStat"), false, stat -> {
-            Rule rule = new Rule(stat);
-            filter.rules.add(rule);
-            rulesScroll = Float.MAX_VALUE; // to the new rule
-            setUsed(true);
-            if (rule.operator.isPicked()) {
-                pickValues(rule);
-            }
-        }));
+        addButton(panel, getString("filterAddRule"), 130f, PAD, y, true, () -> addNewRule(filter, false));
+        addButton(panel, getString("filterAddGroup"), 130f, PAD + 130f + GAP, y, !filter.groups.isEmpty(), () -> addNewRule(filter, true));
         if (tab == Type.SHIPS) {
             addText(panel, getString("filterSortBy"), 70f, PAD + 300f, y, Alignment.RMID, Misc.getTextColor());
             addButton(panel, filter.sortBy == null ? getString("filterSortDefault") : filter.sortBy.name, STAT_WIDTH, PAD + 380f, y, true,
@@ -217,17 +231,33 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         addButton(panel, getString("filterCancel"), 130f, WIDTH - PAD - 130f, HEIGHT - PAD - BUTTON_HEIGHT, true, () -> closing = true);
     }
 
-    private void addRule(CustomPanelAPI row, final SCVE_CustomFilter filter, final int index) {
-        final Rule rule = filter.rules.get(index);
-        float x = 0f, y = (ROW_HEIGHT - BUTTON_HEIGHT) / 2f;
-        if (index > 0) {
-            addButton(row, getString(rule.or ? "filterOr" : "filterAnd"), OR_WIDTH, x, y, true, () -> rule.or = !rule.or);
+    private CustomPanelAPI createRow() {
+        return panel.createCustomPanel(INNER_WIDTH - SCROLLBAR_WIDTH, ROW_HEIGHT, new RowPlugin());
+    }
+
+    private void addNewRule(final SCVE_CustomFilter filter, final boolean inNewGroup) {
+        pickStat(getString("filterPickStat"), false, stat -> {
+            Rule rule = new Rule(stat);
+            filter.add(rule, inNewGroup);
+            rulesScroll = Float.MAX_VALUE; // to the new rule
+            setUsed(true);
+            if (rule.operator.isPicked()) {
+                pickValues(rule);
+            }
+        });
+    }
+
+    private void addRule(CustomPanelAPI row, final SCVE_CustomFilter filter, final Group group, final Rule rule, int number) {
+        float x = 0f, y = ROW_PAD;
+        addText(row, String.valueOf(number), NUMBER_WIDTH, x, y, Alignment.LMID, Misc.getGrayColor());
+        x += NUMBER_WIDTH;
+        if (rule != group.rules.get(0)) {
+            addButton(row, getString(group.or ? "filterOr" : "filterAnd"), OR_WIDTH, x, y, true, () -> group.or = !group.or);
         }
         x += OR_WIDTH + GAP;
         addButton(row, rule.stat.name, STAT_WIDTH, x, y, true, () -> pickStat(getString("filterPickStat"), false, stat -> {
             Rule newRule = new Rule(stat);
-            newRule.or = rule.or;
-            filter.rules.set(index, newRule);
+            filter.replace(rule, newRule);
             if (newRule.operator.isPicked()) {
                 pickValues(newRule);
             }
@@ -250,7 +280,12 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
             }
         }
         x += RANGE_WIDTH;
-        addButton(row, "X", REMOVE_WIDTH, x, y, true, () -> filter.rules.remove(index));
+        boolean isAlone = group.rules.size() == 1;
+        addButton(row, getString("filterUp"), UP_WIDTH, x, y, !(isAlone && group == filter.groups.get(0)), () -> filter.move(rule, true));
+        x += UP_WIDTH + GAP;
+        addButton(row, getString("filterDown"), DOWN_WIDTH, x, y, !(isAlone && group == filter.groups.get(filter.groups.size() - 1)), () -> filter.move(rule, false));
+        x += DOWN_WIDTH + GAP;
+        addButton(row, "X", REMOVE_WIDTH, x, y, true, () -> filter.remove(rule));
     }
 
     private void selectOther(int steps) {
@@ -272,7 +307,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
 
     private void updateCount() {
         SCVE_CustomFilter filter = getFilter();
-        int ignored = filter.rules.size() - filter.getValidRules().size();
+        int ignored = filter.getRules().size() - filter.getValidRules().size();
         String text = String.format(getString("filterCount" + tab.name()), filter.getMatchingIds().size());
         if (ignored > 0) {
             text += " " + String.format(getString("filterIgnored"), ignored);
