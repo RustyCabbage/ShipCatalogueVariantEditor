@@ -27,6 +27,8 @@ import static data.scripts.SCVE_Utils.initializeMission;
 /** The ships that match the player's custom filter, which is made in SCVE_FilterWindow. */
 public class MissionDefinition implements MissionDefinitionPlugin {
 
+    private static final int MAX_DESCRIPTION_LENGTH = 65; // a second line would cover the one above it
+
     @Override
     public void defineMission(MissionDefinitionAPI api) {
         if (!SCVE_ButtonPlugin.isAvailable()) { // no button to make filters with
@@ -51,7 +53,11 @@ public class MissionDefinition implements MissionDefinitionPlugin {
         for (String hullId : filter.getMatchingIds()) {
             members.add(Global.getFactory().createFleetMember(FleetMemberType.SHIP, hullId + HULL_SUFFIX));
         }
-        api.addBriefingItem(String.format(getString("customBriefing"), members.size(), filter.getDescription()));
+        String description = filter.getDescription();
+        if (description.length() > MAX_DESCRIPTION_LENGTH) {
+            description = description.substring(0, MAX_DESCRIPTION_LENGTH) + "...";
+        }
+        api.addBriefingItem(String.format(getString("customBriefing"), members.size(), description));
         if (members.isEmpty()) {
             addStandIn(api, getString("customNoShips"));
             return;

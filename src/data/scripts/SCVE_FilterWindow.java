@@ -59,14 +59,15 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     private boolean useForWeaponsAndWings = SCVE_FilterUtils.weaponWingFilter == SCVE_FilterUtils.CUSTOM_FILTER;
     private boolean useForHullMods = SCVE_FilterUtils.hullModFilter == SCVE_FilterUtils.CUSTOM_FILTER;
 
-    private Picker picker = null;
+    private Picker picker = null, shownPicker = null;
     private final Map<TextFieldAPI, Consumer<String>> textFields = new LinkedHashMap<>();
     private final Map<TextFieldAPI, String> lastTexts = new LinkedHashMap<>();
     private CustomPanelAPI panel;
     private PositionAPI position;
     private TooltipMakerAPI list;
     private LabelAPI countLabel;
-    private boolean needsRebuild = false, resetScroll = false, closing = false;
+    private float rulesScroll = 0f;
+    private boolean needsRebuild = false, closing = false;
 
     /** A list of options that is shown instead of the rules until something is picked. */
     private static class Picker {
@@ -107,12 +108,12 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     }
 
     private void rebuild() {
-        float scroll = (list == null || list.getExternalScroller() == null || resetScroll) ? 0f : list.getExternalScroller().getYOffset();
+        float pickerScroll = (picker == shownPicker) ? getScroll() : 0f;
+        shownPicker = picker;
         if (panel != null) {
             parent.removeComponent(panel);
         }
         needsRebuild = false;
-        resetScroll = false;
         textFields.clear();
         lastTexts.clear();
         list = null;
@@ -125,9 +126,14 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         }
         parent.addComponent(panel).inMid();
         parent.bringComponentToTop(panel);
-        if (list != null && list.getExternalScroller() != null) {
-            list.getExternalScroller().setYOffset(scroll);
+        if (list.getExternalScroller() != null) {
+            float maxRulesScroll = Math.max(0f, getFilter().rules.size() * ROW_HEIGHT - LIST_HEIGHT);
+            list.getExternalScroller().setYOffset(picker == null ? Math.min(rulesScroll, maxRulesScroll) : pickerScroll);
         }
+    }
+
+    private float getScroll() {
+        return (list == null || list.getExternalScroller() == null) ? 0f : list.getExternalScroller().getYOffset();
     }
 
     // THE FILTER
@@ -141,7 +147,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         for (final Type type : Type.values()) {
             addCheckbox(panel, getString("filterTab" + type.name()), type == tab, tabWidth, x, 45f, () -> {
                 tab = type;
-                resetScroll = true;
+                rulesScroll = 0f;
             });
             x += tabWidth + GAP;
         }
@@ -155,11 +161,11 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         name.setMaxChars(MAX_NAME_LENGTH);
         addButton(panel, getString("filterNew"), 110f, PAD + 500f, y, true, () -> {
             filterList.addNew(tab);
-            resetScroll = true;
+            rulesScroll = 0f;
         });
         addButton(panel, getString("filterDelete"), 110f, PAD + 500f + 110f + GAP, y, true, () -> {
             filterList.removeSelected(tab);
-            resetScroll = true;
+            rulesScroll = 0f;
         });
 
         TooltipMakerAPI heading = panel.createUIElement(INNER_WIDTH, 25f, false);
@@ -183,6 +189,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         addButton(panel, getString("filterAddRule"), 130f, PAD, y, true, () -> pickStat(getString("filterPickStat"), false, stat -> {
             Rule rule = new Rule(stat);
             filter.rules.add(rule);
+            rulesScroll = Float.MAX_VALUE; // to the new rule
             setUsed(true);
             if (rule.operator.isPicked()) {
                 pickValues(rule);
@@ -248,7 +255,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
 
     private void selectOther(int steps) {
         filters.get(tab).move(steps);
-        resetScroll = true;
+        rulesScroll = 0f;
     }
 
     private boolean isUsed() {
@@ -331,7 +338,6 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
 
     private void openPicker(Picker newPicker) {
         picker = newPicker;
-        resetScroll = true;
     }
 
     private void createPicker() {
@@ -351,7 +357,6 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
                 if (current.picked == null) {
                     addButton(row, option, columnWidth, x, 0f, true, () -> {
                         picker = null;
-                        resetScroll = true;
                         current.onPick.accept(option); // can open the next picker
                     });
                 } else {
@@ -367,7 +372,6 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
 
     private void closePicker() {
         picker = null;
-        resetScroll = true;
     }
 
     // UI PARTS
@@ -381,13 +385,13 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
 
     private static void addButton(CustomPanelAPI target, String text, float width, float x, float y, boolean enabled, Runnable onClick) {
         TooltipMakerAPI element = target.createUIElement(width, BUTTON_HEIGHT, false);
-        element.addButton(element.shortenString(text, width - 15f), onClick, width, BUTTON_HEIGHT, 0f).setEnabled(enabled);
+        element.addButton(element.shortenString(text, Math.max(0.8f * width, width - 30f)), onClick, width, BUTTON_HEIGHT, 0f).setEnabled(enabled);
         target.addUIElement(element).inTL(x - 5f, y); // elements put their contents 5 to the right
     }
 
     private static void addCheckbox(CustomPanelAPI target, String text, boolean checked, float width, float x, float y, Runnable onClick) {
         TooltipMakerAPI element = target.createUIElement(width, BUTTON_HEIGHT, false);
-        element.addAreaCheckbox(element.shortenString(text, width - 15f), onClick,
+        element.addAreaCheckbox(element.shortenString(text, Math.max(0.8f * width, width - 30f)), onClick,
                                 Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Misc.getBrightPlayerColor(),
                                 width, BUTTON_HEIGHT, 0f).setChecked(checked);
         target.addUIElement(element).inTL(x - 5f, y);
@@ -431,6 +435,9 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
             return;
         }
         readTextFields();
+        if (picker == null) {
+            rulesScroll = getScroll();
+        }
         ((Runnable) buttonId).run();
         needsRebuild = true;
     }
