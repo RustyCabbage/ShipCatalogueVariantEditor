@@ -23,6 +23,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static data.scripts.SCVE_ModPlugin.CAMPAIGN_MOD_PREFIX;
 import static data.scripts.SCVE_ModPlugin.MOD_PREFIX;
@@ -38,6 +40,7 @@ public class SCVE_SavedVariants {
     private static final String LIST_FILE = FOLDER + "saved_variants";
     private static final String LOADED_ID_PREFIX = MOD_PREFIX + "_saved_";
     private static final int MAX_WEAPON_GROUPS = 7;
+    private static final Pattern WEAPONS = Pattern.compile("\"weapons\":\\{([^}]*)\\}"); // without whitespace
     private static final long REPEAT_MILLIS = 1000;
     private static final String newLine = System.getProperty("line.separator");
     private static final String tab = "    ";
@@ -105,9 +108,16 @@ public class SCVE_SavedVariants {
         return Global.getSettings().readTextFileFromCommon(getPath(fileName));
     }
 
-    // for comparing files
+    // for comparing files. The slots in a weapon group have no fixed order: the game doesn't keep it when it reads a file
     private static String simplify(String data, boolean ignoreGoalVariant) {
-        String simplified = data.replaceAll("\\s", "");
+        Matcher weapons = WEAPONS.matcher(data.replaceAll("\\s", ""));
+        StringBuffer sorted = new StringBuffer();
+        while (weapons.find()) {
+            String[] slots = weapons.group(1).split(",");
+            Arrays.sort(slots);
+            weapons.appendReplacement(sorted, Matcher.quoteReplacement("\"weapons\":{" + String.join(",", slots) + "}"));
+        }
+        String simplified = weapons.appendTail(sorted).toString();
         return ignoreGoalVariant ? simplified.replaceAll("\"goalVariant\":(true|false),", "") : simplified;
     }
 
