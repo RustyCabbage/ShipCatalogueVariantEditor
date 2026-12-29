@@ -68,7 +68,7 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
 
     // the panel with the selected mission's title and fleet. It's inside a frame that the API can't look into, so this
     // calls the mission screen's own function by name. If a game update changes it, the filters just aren't undone
-    private static UIPanelAPI getMissionDetail() {
+    static UIPanelAPI getMissionDetail() {
         try {
             for (UIComponentAPI child : Global.getSettings().getScreenPanel().getChildrenCopy2()) {
                 Object detail = callIfPresent(child, "getMissionDetail");

@@ -18,7 +18,7 @@ import static data.scripts.SCVE_Utils.getString;
 /**
  * The officer portrait and button on the mission refit screen, in the spot where the campaign shows the captain. Next to
  * it is a button to save the ship, which replaces the {Save Variant} hullmod.
- * The only class that uses MagicLib. Don't touch it without checking SCVE_OfficerPlugin.isAvailable() first.
+ * Uses MagicLib. Don't touch it without checking SCVE_ButtonPlugin.isAvailable() first.
  */
 class SCVE_OfficerButton extends BaseCustomUIPanelPlugin {
 

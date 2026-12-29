@@ -2,8 +2,8 @@
     "plugins": {
         # Undoes the filters when a mission from the game or another mod is selected.
         "SCVE_FilterResetPlugin": "data.scripts.SCVE_FilterResetPlugin",
-        # The officer button in mission refit. Does nothing without MagicLib.
-        "SCVE_OfficerPlugin": "data.scripts.SCVE_OfficerPlugin",
+        # The officer, save and custom filter buttons. Does nothing without MagicLib.
+        "SCVE_ButtonPlugin": "data.scripts.SCVE_ButtonPlugin",
     },
 
     # OFFICER AND SAVE BUTTONS IN MISSION REFIT (needs MagicLib)
