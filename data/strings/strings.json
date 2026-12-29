@@ -95,7 +95,7 @@
     "filterCountWEAPONS": "%s weapons match.",
     "filterCountWINGS": "%s fighter wings match.",
     "filterCountHULLMODS": "%s hullmods match.",
-    "filterIgnored": "Rules ignored because their value is missing or wrong: %s.",
+    "filterIgnored": "%s of the rules ignored: value missing or wrong.",
     "filterApply": "Apply",
     "filterCancel": "Cancel",
     "filterBack": "Back",

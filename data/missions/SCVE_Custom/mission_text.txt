@@ -1,6 +1,6 @@
-The ships that match your own filter, in any order you like. Click "Filters" to make one. This mission needs MagicLib.
+The ships that match your own filter, in any order you like. Click "Filters" at the top right to make one. This mission needs MagicLib.
 
-With MagicLib, click "Filters" at the top right to choose what is shown. Or use these keys:
+You can also use these keys:
 
 Hold LEFT/RIGHT ARROW while clicking on the mission to switch between your ship filters.
 
