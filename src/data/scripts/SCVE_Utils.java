@@ -95,6 +95,7 @@ public class SCVE_Utils {
         if (shipHullSpec.isDefaultDHull() || isMissingPhaseCloak(shipHullSpec) || isModule(shipHullSpec)) {
             return false;
         } else return !(shipHullSpec.getHullSize() == ShipAPI.HullSize.FIGHTER
+                || shipHullSpec.getOrdnancePoints(null) == 0 // nothing to refit, for example the game's "Moduleship Test"
                 || shipHullSpec.getHints().contains(ShipHullSpecAPI.ShipTypeHints.STATION)
                 || blacklist.contains(shipHullSpec.getHullId())
                 || Global.getSettings().getVariant(shipHullSpec.getHullId() + "_Hull").isStation()
