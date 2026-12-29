@@ -543,12 +543,13 @@ public class SCVE_CustomFilter {
         for (int i = 0; rulesJson != null && i < rulesJson.length(); i++) {
             Rule rule = Rule.fromJson(stats, rulesJson.optJSONObject(i));
             if (rule == null) continue;
-            boolean or = !groups.isEmpty() && rulesJson.optJSONObject(i).optBoolean("or");
-            add(rule, !or);
-            groups.get(groups.size() - 1).or |= or;
+            // rules that were ignored didn't separate the others
+            boolean or = rulesJson.optJSONObject(i).optBoolean("or") && !groups.isEmpty();
+            add(rule, rule.isValid() && !or);
+            groups.get(groups.size() - 1).or |= rule.isValid() && or;
         }
         orBetweenGroups = false;
-        if (groups.size() == getRules().size()) { // only "and"
+        if (groups.stream().noneMatch(group -> group.or)) { // only "and"
             List<Rule> rules = getRules();
             groups.clear();
             for (Rule rule : rules) {
