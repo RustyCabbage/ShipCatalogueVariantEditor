@@ -9,13 +9,14 @@ import org.apache.log4j.Logger;
 import java.util.List;
 
 /**
- * Keeps the officer button on the mission refit screen. Needs MagicLib, but MagicLib is optional: every reference to it
- * is in SCVE_OfficerButton, which is only loaded when MagicLib is enabled.
+ * Keeps the officer and save buttons on the mission refit screen and the custom filters button on the mission screen.
+ * They need MagicLib, but MagicLib is optional: every reference to it is in SCVE_OfficerButton and SCVE_FilterButton,
+ * which are only loaded when MagicLib is enabled.
  * Registered in data/config/settings.json, so it also runs on the title screen, where the missions are.
  */
-public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
+public class SCVE_ButtonPlugin extends BaseEveryFrameCombatPlugin {
 
-    private static final Logger log = Global.getLogger(SCVE_OfficerPlugin.class);
+    private static final Logger log = Global.getLogger(SCVE_ButtonPlugin.class);
     private static final String MAGICLIB_ID = "MagicLib";
     private static final float CHECK_INTERVAL = 0.1f;
 
@@ -24,7 +25,7 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
     private static Boolean available = null;
     private float timer = 0f;
 
-    /** Whether MagicLib is enabled and has what the officer button needs. */
+    /** Whether MagicLib is enabled and has what the buttons need. */
     public static boolean isAvailable() {
         if (available == null) {
             available = false;
@@ -32,7 +33,7 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
                 try {
                     available = SCVE_OfficerButton.isSupported();
                 } catch (Throwable t) { // a version of MagicLib without the classes we need
-                    log.warn("This version of MagicLib can't be used for the officer button", t);
+                    log.warn("This version of MagicLib can't be used for the officer, save and filter buttons", t);
                 }
             }
         }
@@ -57,6 +58,7 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
         }
         timer = CHECK_INTERVAL;
         try {
+            SCVE_FilterButton.update();
             if (isShownInSelectedMission()) {
                 SCVE_OfficerButton.update();
             } else {
@@ -64,7 +66,7 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
             }
         } catch (Throwable t) { // reflection into the game's UI: never crash the title screen over it
             available = false;
-            log.error("Turning off the officer button until the game is restarted", t);
+            log.error("Turning off the officer, save and filter buttons until the game is restarted", t);
         }
     }
 }

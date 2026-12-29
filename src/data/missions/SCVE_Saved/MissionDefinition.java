@@ -25,7 +25,7 @@ import static data.scripts.SCVE_Utils.initializeMission;
 public class MissionDefinition implements MissionDefinitionPlugin {
 
     private static final Logger log = Global.getLogger(MissionDefinition.class);
-    private static final int MAX_NAMES_IN_BRIEFING = 3;
+    private static final int MAX_NAMES_IN_BRIEFING = 1; // a second line would cover the one above it
     private static final float MISSION_CR = 0.7f; // what ships have in other missions
 
     @Override

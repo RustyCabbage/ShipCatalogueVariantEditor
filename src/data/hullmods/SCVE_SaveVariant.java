@@ -7,7 +7,7 @@ import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
-import data.scripts.SCVE_OfficerPlugin;
+import data.scripts.SCVE_ButtonPlugin;
 import data.scripts.SCVE_SavedVariants;
 import org.apache.log4j.Logger;
 
@@ -32,7 +32,7 @@ public class SCVE_SaveVariant extends BaseHullMod {
     // the save button replaces it in missions
     @Override
     public boolean showInRefitScreenModPickerFor(ShipAPI ship) {
-        return !SCVE_OfficerPlugin.isShownInSelectedMission();
+        return !SCVE_ButtonPlugin.isShownInSelectedMission();
     }
 
     @Override
