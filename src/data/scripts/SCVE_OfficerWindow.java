@@ -9,7 +9,6 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
-import data.hullmods.SCVE_AddOfficer;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
@@ -97,14 +96,14 @@ class SCVE_OfficerWindow extends BaseCustomUIPanelPlugin {
         this.listener = listener;
         this.parent = parent;
 
-        // start from the ship's officer, then the last one made, then custom_officer.json
+        // start from the ship's officer, then the last one made, then a steady one without skills
         if (hasOfficer(member)) {
             readOfficer(member.getCaptain());
         } else if (lastPersonality != null) {
             personality = lastPersonality;
             skillLevels.putAll(lastSkills);
         } else {
-            readOfficer(SCVE_AddOfficer.createCustomOfficer());
+            personality = "steady";
         }
     }
 
