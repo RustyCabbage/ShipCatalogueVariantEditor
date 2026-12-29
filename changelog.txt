@@ -8,7 +8,8 @@ Version 1.8.5
 - fixed the variant validator crashing the game when a mod has a fighter or ship with a broken phase cloak. The mission briefing says which one
 - fixed saved variants losing parts: modules with the same hull but different loadouts, modules of modules, weapons without a weapon group and s-modded built-in hullmods
 - the weapon, wing and hullmod filters no longer stay on in missions from the game or other mods
-- the custom filters for ships, weapons, wings and hullmods are now made in a window: click Custom filters on the mission screen. It has several saved filters, groups of rules joined by "and" or "or" such as (A and B) or C, sorting for the Custom Showcase and shows how many match. It needs MagicLib and replaces custom_mission.csv and the custom_..._filter.csv files, so copy your old rules over by hand
+- with MagicLib enabled, a Filters button on the mission screen opens a window to pick the ship, weapon/wing and hullmod filters and the mod, instead of holding keys while clicking on the mission. The keys still work
+- the custom filters for ships, weapons, wings and hullmods are now made in the same window. It has several saved filters, groups of rules joined by "and" or "or" such as (A and B) or C, sorting for the Custom Showcase and shows how many match. It needs MagicLib and replaces custom_mission.csv and the custom_..._filter.csv files, so copy your old rules over by hand
 - new Saved Variants mission with every ship you saved
 - saving a variant never overwrites a different one anymore. The new file gets a number
 - saving a variant shows a message that says whether it worked

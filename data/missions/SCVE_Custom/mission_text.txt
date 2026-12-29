@@ -1,4 +1,6 @@
-The ships that match your own filter, in any order you like. Click "Custom filters" to make one. This mission needs MagicLib.
+The ships that match your own filter, in any order you like. Click "Filters" to make one. This mission needs MagicLib.
+
+With MagicLib, click "Filters" at the top right to choose what is shown. Or use these keys:
 
 Hold LEFT/RIGHT ARROW while clicking on the mission to switch between your ship filters.
 
@@ -12,7 +14,7 @@ Hold A or S while clicking on the mission to toggle between hiding weapons/wings
     - light filter (vanilla only) /
     - default (all mod weapons/wings + vanilla) /
     - no filter (including restricted weapons (wings currently glitchy))
-    - custom filter (made with the Custom filters button, needs MagicLib)
+    - custom filter (made with the Filters button, needs MagicLib)
 
 Hold Z or X while clicking on the mission to toggle showing/hiding additional hullmods:
     - default hullmods only /

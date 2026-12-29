@@ -4,6 +4,8 @@ Changes you make here are gone when you select the mission again, unless you sav
 
 The ship filter (Q or W) doesn't hide any ships here.
 
+With MagicLib, click "Filters" at the top right to choose what is shown. Or use these keys:
+
 Hold A or S while clicking on the mission to toggle between hiding weapons/wings.
 Hold Z or X while clicking on the mission to toggle showing/hiding additional hullmods.
 Hold SPACE while clicking on the mission to restore default weapon/wing/hullmod availability.

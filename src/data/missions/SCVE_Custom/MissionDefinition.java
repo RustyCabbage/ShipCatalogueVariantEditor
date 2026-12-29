@@ -36,9 +36,9 @@ public class MissionDefinition implements MissionDefinitionPlugin {
             addStandIn(api, getString("customNoMagicLib"));
             return;
         }
-        if (Keyboard.isKeyDown(Keyboard.KEY_RIGHT)) {
+        if (SCVE_FilterUtils.isKeyDown(Keyboard.KEY_RIGHT)) {
             SCVE_CustomFilter.moveSelected(Type.SHIPS, 1);
-        } else if (Keyboard.isKeyDown(Keyboard.KEY_LEFT)) {
+        } else if (SCVE_FilterUtils.isKeyDown(Keyboard.KEY_LEFT)) {
             SCVE_CustomFilter.moveSelected(Type.SHIPS, -1);
         }
         SCVE_CustomFilter filter = SCVE_CustomFilter.getSelected(Type.SHIPS);

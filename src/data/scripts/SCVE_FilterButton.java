@@ -10,7 +10,7 @@ import org.magiclib.ReflectionUtils;
 import static data.scripts.SCVE_Utils.getString;
 
 /**
- * The button on the mission screen that opens the custom filters.
+ * The button on the mission screen that opens the filters.
  * Uses MagicLib. Don't touch it without checking SCVE_ButtonPlugin.isAvailable() first.
  */
 class SCVE_FilterButton extends BaseCustomUIPanelPlugin {
@@ -52,7 +52,12 @@ class SCVE_FilterButton extends BaseCustomUIPanelPlugin {
         UIPanelAPI missionDetail = SCVE_FilterResetPlugin.getMissionDetail();
         if (missionDetail != null) {
             Object preview = ReflectionUtils.invoke(missionDetail, "getPreview");
-            ReflectionUtils.invoke(missionDetail, "setMission", ReflectionUtils.invoke(preview, "getSpec"));
+            SCVE_FilterUtils.setKeysIgnored(true);
+            try {
+                ReflectionUtils.invoke(missionDetail, "setMission", ReflectionUtils.invoke(preview, "getSpec"));
+            } finally {
+                SCVE_FilterUtils.setKeysIgnored(false);
+            }
         }
     }
 }
