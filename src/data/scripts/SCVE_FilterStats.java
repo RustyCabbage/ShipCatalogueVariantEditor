@@ -137,7 +137,7 @@ public class SCVE_FilterStats {
                 break;
             case HULLMODS:
                 for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
-                    if (!isFree(hullModSpec.getId()) && !SCVE_FilterUtils.ORIGINAL_HULLMOD_QUALITIES_MAP.get(hullModSpec.getId()).get(1)) {
+                    if (!isIgnored(hullModSpec.getId()) && !SCVE_FilterUtils.ORIGINAL_HULLMOD_QUALITIES_MAP.get(hullModSpec.getId()).get(1)) {
                         ids.add(hullModSpec.getId());
                     }
                 }
@@ -146,9 +146,13 @@ public class SCVE_FilterStats {
         return ids;
     }
 
-    /** Whether the hullmod costs nothing on any ship. The custom filter leaves those alone. */
-    public static boolean isFree(String hullModId) {
-        for (int cost : SCVE_FilterUtils.ORIGINAL_HULLMOD_OP_COST_MAP.get(hullModId)) {
+    /** Whether the custom filter leaves the hullmod alone: it costs nothing on any ship, or it's from Gacha S-Mods. */
+    public static boolean isIgnored(String hullModId) {
+        List<Integer> costs = SCVE_FilterUtils.ORIGINAL_HULLMOD_OP_COST_MAP.get(hullModId);
+        if (costs == null) {
+            return true;
+        }
+        for (int cost : costs) {
             if (cost != 0) {
                 return false;
             }

@@ -12,7 +12,7 @@ Hold A or S while clicking on the mission to toggle between hiding weapons/wings
     - light filter (vanilla only) /
     - default (all mod weapons/wings + vanilla) /
     - no filter (including restricted weapons (wings currently glitchy))
-	- custom filter (made with the Custom filters button, needs MagicLib)
+    - custom filter (made with the Custom filters button, needs MagicLib)
 
 Hold Z or X while clicking on the mission to toggle showing/hiding additional hullmods:
     - default hullmods only /

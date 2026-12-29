@@ -391,7 +391,7 @@ public class SCVE_FilterUtils {
     public static void loadCustomHullmodFilter() {
         SCVE_CustomFilter filter = SCVE_CustomFilter.getSelected(Type.HULLMODS);
         for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
-            if (!SCVE_FilterStats.isFree(hullModSpec.getId()) && !filter.matches(hullModSpec.getId())) {
+            if (!SCVE_FilterStats.isIgnored(hullModSpec.getId()) && !filter.matches(hullModSpec.getId())) {
                 hullModSpec.setFrigateCost(10000);
                 hullModSpec.setDestroyerCost(10000);
                 hullModSpec.setCruiserCost(10000);
