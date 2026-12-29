@@ -34,6 +34,8 @@ public class SCVE_FilterUtils {
     private static final String GachaSMods_MOD_ID = "GachaSMods";
 
     private static boolean shipFilterUsed = false;
+    private static String currentModId = null;
+    private static boolean keysIgnored = false;
 
     /** Call after setFilter() when the mission's ships come from the custom filter. */
     public static void reportShipFilterUsed() {
@@ -42,6 +44,21 @@ public class SCVE_FilterUtils {
 
     static boolean isShipFilterUsed() {
         return shipFilterUsed;
+    }
+
+    /** The mod that the selected mission shows. null if it's not a mission that shows one mod at a time. */
+    static String getCurrentModId() {
+        return currentModId;
+    }
+
+    /** For when a mission is loaded because of a button instead of the player clicking on it. */
+    static void setKeysIgnored(boolean ignored) {
+        keysIgnored = ignored;
+    }
+
+    /** Whether the key is held while clicking on a mission. */
+    public static boolean isKeyDown(int key) {
+        return !keysIgnored && Keyboard.isKeyDown(key);
     }
 
     public static void getOriginalData() {
@@ -134,34 +151,34 @@ public class SCVE_FilterUtils {
     // todo separate weapons and wings?
     public static Vector3f setFilter(MissionDefinitionAPI api, String modId, boolean applyFilter) {
         restoreOriginalData(true, true, true);
-        if (globalFirstLoad || Keyboard.isKeyDown(Keyboard.KEY_SPACE)) {
+        if (globalFirstLoad || isKeyDown(Keyboard.KEY_SPACE)) {
             shipFilter = DEFAULT_SHIP_FILTER;
             weaponWingFilter = DEFAULT_WEAPON_WING_FILTER;
             hullModFilter = DEFAULT_HULLMOD_FILTER;
             globalFirstLoad = false;
         } else {
-            if (Keyboard.isKeyDown(Keyboard.KEY_Q)) {
+            if (isKeyDown(Keyboard.KEY_Q)) {
                 shipFilter--;
                 if (shipFilter < 0) shipFilter = 2;
-            } else if (Keyboard.isKeyDown(Keyboard.KEY_W)) {
+            } else if (isKeyDown(Keyboard.KEY_W)) {
                 shipFilter++;
                 if (shipFilter > 2) shipFilter = 0;
             }
-            if (Keyboard.isKeyDown(Keyboard.KEY_A)) {
+            if (isKeyDown(Keyboard.KEY_A)) {
                 weaponWingFilter--;
                 if (weaponWingFilter < 0) weaponWingFilter = 4;
-            } else if (Keyboard.isKeyDown(Keyboard.KEY_S)) {
+            } else if (isKeyDown(Keyboard.KEY_S)) {
                 weaponWingFilter++;
                 if (weaponWingFilter > 4) {
                     weaponWingFilter = 0;
                 }
             }
-            if (Keyboard.isKeyDown(Keyboard.KEY_Z)) {
+            if (isKeyDown(Keyboard.KEY_Z)) {
                 hullModFilter--;
                 if (hullModFilter < 0) {
                     hullModFilter = 4;
                 }
-            } else if (Keyboard.isKeyDown(Keyboard.KEY_X)) {
+            } else if (isKeyDown(Keyboard.KEY_X)) {
                 hullModFilter++;
                 if (hullModFilter > 4) {
                     hullModFilter = 0;
@@ -172,6 +189,7 @@ public class SCVE_FilterUtils {
             applyFilter(api, modId);
         }
         shipFilterUsed = false;
+        currentModId = modId;
         SCVE_FilterResetPlugin.reportFiltersSet();
         return new Vector3f(shipFilter, weaponWingFilter, hullModFilter);
     }
@@ -394,20 +412,6 @@ public class SCVE_FilterUtils {
             if (!SCVE_FilterStats.isIgnored(hullModSpec.getId()) && !filter.matches(hullModSpec.getId())) {
                 hullModSpec.setHidden(true); // out of the list, but ships that have it keep it at its usual cost
             }
-        }
-    }
-
-    /** Turns the custom weapon/wing and hullmod filters on or off, from the next time that a mission is loaded. */
-    public static void setCustomFiltersUsed(boolean forWeaponsAndWings, boolean forHullMods) {
-        if (forWeaponsAndWings) {
-            weaponWingFilter = CUSTOM_FILTER;
-        } else if (weaponWingFilter == CUSTOM_FILTER) {
-            weaponWingFilter = 2;
-        }
-        if (forHullMods) {
-            hullModFilter = CUSTOM_FILTER;
-        } else if (hullModFilter == CUSTOM_FILTER) {
-            hullModFilter = 0;
         }
     }
 }

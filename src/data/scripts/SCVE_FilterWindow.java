@@ -27,7 +27,7 @@ import static data.scripts.SCVE_Message.drawRect;
 import static data.scripts.SCVE_Utils.getString;
 
 /**
- * The window to edit the custom filters on the mission screen. It works on a copy of the filters. After every click the
+ * The window to pick what the missions show and to edit the custom filters. It works on a copy of the filters. After every click the
  * contents are made again, and the id of each button is the code to run.
  */
 class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
@@ -56,13 +56,15 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     private static final int PICKER_COLUMNS = 3, MAX_PICKER_OPTIONS = 1500, MAX_NAME_LENGTH = 40;
 
     private static SCVE_FilterWindow open = null;
-    private static Type tab = Type.SHIPS;
+    private static Type tab = null; // null for the tab to pick what is shown
 
     private final Runnable afterApply;
     private final UIPanelAPI parent;
     private final Map<Type, FilterList> filters = SCVE_CustomFilter.copySaved();
-    private boolean useForWeaponsAndWings = SCVE_FilterUtils.weaponWingFilter == SCVE_FilterUtils.CUSTOM_FILTER;
-    private boolean useForHullMods = SCVE_FilterUtils.hullModFilter == SCVE_FilterUtils.CUSTOM_FILTER;
+    private int shipFilter = SCVE_FilterUtils.shipFilter;
+    private int weaponWingFilter = SCVE_FilterUtils.weaponWingFilter;
+    private int hullModFilter = SCVE_FilterUtils.hullModFilter;
+    private String modId = SCVE_FilterUtils.getCurrentModId();
 
     private Picker picker = null, shownPicker = null;
     private final Map<TextFieldAPI, Consumer<String>> textFields = new LinkedHashMap<>();
@@ -97,7 +99,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         if (isShipMission) {
             tab = Type.SHIPS;
         } else if (tab == Type.SHIPS) {
-            tab = Type.WEAPONS;
+            tab = null;
         }
         open = new SCVE_FilterWindow(screen, afterApply);
         open.rebuild();
@@ -124,16 +126,18 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         list = null;
         countLabel = null;
         panel = Global.getSettings().createCustom(WIDTH, HEIGHT, this);
-        if (picker == null) {
-            createFilter();
-        } else {
+        if (picker != null) {
             createPicker();
+        } else if (tab == null) {
+            createShownOptions();
+        } else {
+            createFilter();
         }
         parent.addComponent(panel).inMid();
         parent.bringComponentToTop(panel);
-        if (list.getExternalScroller() != null) {
-            float maxRulesScroll = Math.max(0f, getRowsHeight(getFilter()) - LIST_HEIGHT);
-            list.getExternalScroller().setYOffset(picker == null ? Math.min(rulesScroll, maxRulesScroll) : pickerScroll);
+        if (list != null && list.getExternalScroller() != null) {
+            list.getExternalScroller().setYOffset(picker != null ? pickerScroll
+                                                                 : Math.min(rulesScroll, Math.max(0f, getRowsHeight(getFilter()) - LIST_HEIGHT)));
         }
     }
 
@@ -146,21 +150,82 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         return (filter.getRules().size() + Math.max(0, filter.groups.size() - 1)) * ROW_HEIGHT;
     }
 
-    // THE FILTER
+    // the top and bottom of all tabs
+    private void createFrame() {
+        addTitle(getString("filterWindowTitle"));
+        int tabs = Type.values().length + 1;
+        float tabWidth = (INNER_WIDTH - (tabs - 1) * GAP) / tabs, x = PAD;
+        addTab("filterTabShown", null, tabWidth, x);
+        for (Type type : Type.values()) {
+            x += tabWidth + GAP;
+            addTab("filterTab" + type.name(), type, tabWidth, x);
+        }
+        addButton(panel, getString("filterApply"), 130f, WIDTH - PAD - 2f * 130f - GAP, HEIGHT - PAD - BUTTON_HEIGHT, true, this::apply);
+        addButton(panel, getString("filterCancel"), 130f, WIDTH - PAD - 130f, HEIGHT - PAD - BUTTON_HEIGHT, true, () -> closing = true);
+    }
+
+    private void addTab(String textId, final Type type, float width, float x) {
+        addCheckbox(panel, getString(textId), type == tab, width, x, 45f, () -> {
+            tab = type;
+            rulesScroll = 0f;
+        });
+    }
+
+    // WHAT IS SHOWN
+
+    private void createShownOptions() {
+        createFrame();
+        float y = 90f;
+        if (modId != null) {
+            final List<String> modIds = SCVE_ModList.getModIds();
+            final int index = modIds.indexOf(modId);
+            addText(panel, getString("filterMod"), 90f, PAD, y, Alignment.LMID, Misc.getTextColor());
+            addButton(panel, "<", 30f, PAD + 90f, y, modIds.size() > 1, () -> modId = modIds.get(Math.floorMod(index - 1, modIds.size())));
+            addButton(panel, SCVE_ModList.getName(modId), 400f, PAD + 125f, y, modIds.size() > 1, () -> pickMod(modIds));
+            addButton(panel, ">", 30f, PAD + 530f, y, modIds.size() > 1, () -> modId = modIds.get(Math.floorMod(index + 1, modIds.size())));
+        }
+        String prefix = modId == null ? "" : "Mod"; // the same filters show other things in missions that show one mod
+        addOptions(0, "filterShips", shipFilter, level -> shipFilter = level,
+                   "filterShips0", "filterShips1", "filterShips2");
+        addOptions(1, "filterWeaponsWings", weaponWingFilter, level -> weaponWingFilter = level,
+                   "filterWeapons" + prefix + "0", "filterWeapons" + prefix + "1", "filterWeapons2", "filterWeapons3", "filterOwn");
+        addOptions(2, "filterHullMods", hullModFilter, level -> hullModFilter = level,
+                   "filterHullMods0", "filterHullMods1", "filterHullMods2", "filterHullMods3", "filterOwn");
+        addButton(panel, getString("filterReset"), 180f, PAD, HEIGHT - PAD - BUTTON_HEIGHT, true, () -> {
+            shipFilter = SCVE_ModPlugin.DEFAULT_SHIP_FILTER;
+            weaponWingFilter = SCVE_ModPlugin.DEFAULT_WEAPON_WING_FILTER;
+            hullModFilter = SCVE_ModPlugin.DEFAULT_HULLMOD_FILTER;
+        });
+    }
+
+    // a column with one button per filter level
+    private void addOptions(int column, String titleId, int selected, final Consumer<Integer> onPick, String... textIds) {
+        float width = (INNER_WIDTH - 2f * PAD) / 3f, x = PAD + column * (width + PAD), y = 140f;
+        TooltipMakerAPI heading = panel.createUIElement(width, 25f, false);
+        heading.addSectionHeading(getString(titleId), Alignment.MID, 0f);
+        panel.addUIElement(heading).inTL(x, y);
+        y += 35f;
+        for (int i = 0; i < textIds.length; i++) {
+            final int level = i;
+            addCheckbox(panel, getString(textIds[i]), i == selected, width, x, y, () -> onPick.accept(level));
+            y += ROW_HEIGHT;
+        }
+    }
+
+    private void pickMod(List<String> modIds) {
+        final Map<String, String> nameToId = new LinkedHashMap<>();
+        for (String id : modIds) {
+            nameToId.put(SCVE_ModList.getName(id), id);
+        }
+        openPicker(new Picker(getString("filterMod"), new ArrayList<>(nameToId.keySet()), null, name -> modId = nameToId.get(name)));
+    }
+
+    // THE CUSTOM FILTERS
 
     private void createFilter() {
         final FilterList filterList = filters.get(tab);
         final SCVE_CustomFilter filter = getFilter();
-        addTitle(getString("filterWindowTitle"));
-
-        float tabWidth = (INNER_WIDTH - 3f * GAP) / 4f, x = PAD;
-        for (final Type type : Type.values()) {
-            addCheckbox(panel, getString("filterTab" + type.name()), type == tab, tabWidth, x, 45f, () -> {
-                tab = type;
-                rulesScroll = 0f;
-            });
-            x += tabWidth + GAP;
-        }
+        createFrame();
 
         // which filter
         float y = 80f;
@@ -193,7 +258,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
                 CustomPanelAPI row = createRow();
                 addButton(row, getString(filter.orBetweenGroups ? "filterOr" : "filterAnd"), OR_WIDTH, 0f, ROW_PAD, true,
                           () -> filter.orBetweenGroups = !filter.orBetweenGroups);
-                addText(row, getString("filterBetweenGroups"), 500f, OR_WIDTH + 2f * GAP, ROW_PAD, Alignment.LMID, Misc.getGrayColor());
+                addText(row, getString("filterBetweenGroups"), 750f, OR_WIDTH + 2f * GAP, ROW_PAD, Alignment.LMID, Misc.getGrayColor());
                 list.addCustom(row, 0f);
             }
             for (Rule rule : group.rules) {
@@ -227,8 +292,6 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         countLabel = count.addPara("", 0f);
         panel.addUIElement(count).inBL(PAD, 3f);
         updateCount();
-        addButton(panel, getString("filterApply"), 130f, WIDTH - PAD - 2f * 130f - GAP, HEIGHT - PAD - BUTTON_HEIGHT, true, this::apply);
-        addButton(panel, getString("filterCancel"), 130f, WIDTH - PAD - 130f, HEIGHT - PAD - BUTTON_HEIGHT, true, () -> closing = true);
     }
 
     private CustomPanelAPI createRow() {
@@ -294,14 +357,14 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     }
 
     private boolean isUsed() {
-        return tab == Type.HULLMODS ? useForHullMods : useForWeaponsAndWings;
+        return (tab == Type.HULLMODS ? hullModFilter : weaponWingFilter) == SCVE_FilterUtils.CUSTOM_FILTER;
     }
 
     private void setUsed(boolean used) {
         if (tab == Type.HULLMODS) {
-            useForHullMods = used;
+            hullModFilter = used ? SCVE_FilterUtils.CUSTOM_FILTER : 0;
         } else if (tab != Type.SHIPS) {
-            useForWeaponsAndWings = used;
+            weaponWingFilter = used ? SCVE_FilterUtils.CUSTOM_FILTER : 2;
         }
     }
 
@@ -318,7 +381,12 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
 
     private void apply() {
         boolean saved = SCVE_CustomFilter.save(filters);
-        SCVE_FilterUtils.setCustomFiltersUsed(useForWeaponsAndWings, useForHullMods);
+        SCVE_FilterUtils.shipFilter = shipFilter;
+        SCVE_FilterUtils.weaponWingFilter = weaponWingFilter;
+        SCVE_FilterUtils.hullModFilter = hullModFilter;
+        if (modId != null) {
+            SCVE_ModList.select(modId);
+        }
         closing = true;
         afterApply.run();
         if (!saved) {
