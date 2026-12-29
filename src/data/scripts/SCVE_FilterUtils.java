@@ -45,8 +45,6 @@ public class SCVE_FilterUtils {
     public static String CUSTOM_HULLMODS_PATH = "custom_hullmod_filter.csv";
 
     private static final String GachaSMods_MOD_ID = "GachaSMods";
-    private static final Set<String> OFFICER_HULLMODS = new HashSet<>(Arrays.asList(
-            "SCVE_addofficer", "SCVE_removeofficer", "SCVE_officerdetails"));
 
     public static void getOriginalData() {
         for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
@@ -175,7 +173,6 @@ public class SCVE_FilterUtils {
         if (applyFilter) {
             applyFilter(api, modId);
         }
-        showOfficerHullMods();
         SCVE_FilterResetPlugin.reportFiltersSet();
         return new Vector3f(shipFilter, weaponWingFilter, hullModFilter);
     }
@@ -315,15 +312,6 @@ public class SCVE_FilterUtils {
                 break;
             default: // case 2: default settings
                 break;
-        }
-    }
-
-    // hullmod specs are shared by all missions, so SCVE_Utils.isInSCVEMission() keeps these out of the other ones
-    private static void showOfficerHullMods() {
-        for (String hullModId : OFFICER_HULLMODS) {
-            HullModSpecAPI hullModSpec = Global.getSettings().getHullModSpec(hullModId);
-            hullModSpec.setHidden(false);
-            hullModSpec.setDisplayName("{" + ORIGINAL_HULLMOD_NAMES_MAP.get(hullModId) + "}");
         }
     }
 

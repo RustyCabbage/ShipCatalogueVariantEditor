@@ -199,7 +199,6 @@ public class MissionDefinition implements MissionDefinitionPlugin {
             for (Map.Entry<FleetMemberAPI, String> badMember : badFleetMemberMap.entrySet()) {
                 String variantId = badMember.getKey().getVariant().getHullVariantId();
                 log.info(variantId + ": " + badMember.getValue());
-                validateMissionShipNames.add(badMember.getValue());
                 api.addToFleet(FleetSide.PLAYER, variantId, FleetMemberType.SHIP, badMember.getValue(), false);
             }
             log.info("-----------------");
