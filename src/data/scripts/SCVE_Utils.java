@@ -86,8 +86,13 @@ public class SCVE_Utils {
                 && Global.getSettings().getShipSystemSpec(shipHullSpec.getShipDefenseId()) == null;
     }
 
+    /** Whether the hull is only a part of another ship or station. SCVE_ModPlugin.allModules misses some of the game's own. */
+    public static boolean isModule(ShipHullSpecAPI shipHullSpec) {
+        return shipHullSpec.getHints().contains(ShipHullSpecAPI.ShipTypeHints.MODULE);
+    }
+
     public static boolean validateHullSpec(ShipHullSpecAPI shipHullSpec, Set<String> blacklist) {
-        if (shipHullSpec.isDefaultDHull() || isMissingPhaseCloak(shipHullSpec)) {
+        if (shipHullSpec.isDefaultDHull() || isMissingPhaseCloak(shipHullSpec) || isModule(shipHullSpec)) {
             return false;
         } else return !(shipHullSpec.getHullSize() == ShipAPI.HullSize.FIGHTER
                 || shipHullSpec.getHints().contains(ShipHullSpecAPI.ShipTypeHints.STATION)
@@ -102,7 +107,7 @@ public class SCVE_Utils {
     }
 
     public static boolean validateHullSpecExcludingFighters(ShipHullSpecAPI shipHullSpec, Set<String> blacklist) {
-        if (shipHullSpec.isDefaultDHull()) {
+        if (shipHullSpec.isDefaultDHull() || isModule(shipHullSpec)) {
             return false;
         } else return !(shipHullSpec.getHints().contains(ShipHullSpecAPI.ShipTypeHints.STATION)
                 || blacklist.contains(shipHullSpec.getHullId())

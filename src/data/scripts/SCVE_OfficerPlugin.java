@@ -19,6 +19,8 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
     private static final String MAGICLIB_ID = "MagicLib";
     private static final float CHECK_INTERVAL = 0.1f;
 
+    private static final String ALL_MISSIONS_SETTING = "SCVE_officerButtonInAllMissions";
+
     private static Boolean available = null;
     private float timer = 0f;
 
@@ -37,6 +39,13 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
         return available;
     }
 
+    /** Whether the selected mission's refit screen has the officer and save buttons. */
+    public static boolean isShownInSelectedMission() {
+        return Global.getCurrentState() == GameState.TITLE
+                && isAvailable()
+                && (SCVE_FilterResetPlugin.isOwnMissionSelected() || Global.getSettings().getBoolean(ALL_MISSIONS_SETTING));
+    }
+
     @Override
     public void advance(float amount, List<InputEventAPI> events) {
         if (Global.getCurrentState() != GameState.TITLE || !isAvailable()) {
@@ -48,7 +57,11 @@ public class SCVE_OfficerPlugin extends BaseEveryFrameCombatPlugin {
         }
         timer = CHECK_INTERVAL;
         try {
-            SCVE_OfficerButton.update();
+            if (isShownInSelectedMission()) {
+                SCVE_OfficerButton.update();
+            } else {
+                SCVE_OfficerButton.remove();
+            }
         } catch (Throwable t) { // reflection into the game's UI: never crash the title screen over it
             available = false;
             log.error("Turning off the officer button until the game is restarted", t);

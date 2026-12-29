@@ -35,6 +35,11 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
         filtersChanged = true;
     }
 
+    /** Whether the selected mission is from this mod. Only for the main menu. */
+    static boolean isOwnMissionSelected() {
+        return missionTitle != null && missionTitle.getText().equals(filteredMission);
+    }
+
     /** Call when the filters are undone. */
     static void reportFiltersRestored() {
         filtersChanged = false;
