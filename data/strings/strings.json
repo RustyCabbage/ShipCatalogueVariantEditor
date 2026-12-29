@@ -64,7 +64,7 @@
     "filterHullMods0": "Default",
     "filterHullMods1": "Also perma-mod tools",
     "filterHullMods2": "Also d-mods",
-    "filterHullMods3": "Also all hidden hullmods",
+    "filterHullMods3": "Also all hidden (some can crash)",
     "filterOwn": "Custom: your own filter",
     "filterReset": "Reset to defaults",
     "filterTabSHIPS": "Custom: ships",
