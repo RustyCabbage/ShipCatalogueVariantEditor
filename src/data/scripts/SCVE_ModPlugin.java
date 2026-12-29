@@ -109,6 +109,9 @@ public class SCVE_ModPlugin extends BaseModPlugin {
 
     @Override
     public void onGameLoad(boolean newGame) {
+        if (SCVE_ButtonPlugin.isAvailable()) {
+            Global.getSector().addTransientScript(new SCVE_CampaignButtonScript());
+        }
         SCVE_FilterUtils.restoreOriginalData(true, true, true);
         for (FactionAPI faction : Global.getSector().getAllFactions()) {
             if (faction.getId().equals(Factions.PLAYER)) continue;

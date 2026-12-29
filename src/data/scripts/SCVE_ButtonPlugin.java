@@ -10,7 +10,8 @@ import java.util.List;
 
 /**
  * Keeps the officer and save buttons on the mission refit screen and the custom filters button on the mission screen.
- * They need MagicLib, but MagicLib is optional: every reference to it is in SCVE_OfficerButton and SCVE_FilterButton,
+ * SCVE_CampaignButtonScript does the same for the save buttons in the campaign.
+ * They need MagicLib, but MagicLib is optional: every reference to it is in SCVE_RefitButtons and SCVE_FilterButton,
  * which are only loaded when MagicLib is enabled.
  * Registered in data/config/settings.json, so it also runs on the title screen, where the missions are.
  */
@@ -31,7 +32,7 @@ public class SCVE_ButtonPlugin extends BaseEveryFrameCombatPlugin {
             available = false;
             if (Global.getSettings().getModManager().isModEnabled(MAGICLIB_ID)) {
                 try {
-                    available = SCVE_OfficerButton.isSupported();
+                    available = SCVE_RefitButtons.isSupported();
                 } catch (Throwable t) { // a version of MagicLib without the classes we need
                     log.warn("This version of MagicLib can't be used for the officer, save and filter buttons", t);
                 }
@@ -40,11 +41,26 @@ public class SCVE_ButtonPlugin extends BaseEveryFrameCombatPlugin {
         return available;
     }
 
-    /** Whether the selected mission's refit screen has the officer and save buttons. */
-    public static boolean isShownInSelectedMission() {
-        return Global.getCurrentState() == GameState.TITLE
-                && isAvailable()
-                && (SCVE_FilterResetPlugin.isOwnMissionSelected() || Global.getSettings().getBoolean(ALL_MISSIONS_SETTING));
+    // the save buttons are in every mission
+    private static boolean isOfficerButtonShown() {
+        return SCVE_FilterResetPlugin.isOwnMissionSelected() || Global.getSettings().getBoolean(ALL_MISSIONS_SETTING);
+    }
+
+    static void updateCampaign() {
+        if (Global.getCurrentState() != GameState.CAMPAIGN || !isAvailable()) {
+            return;
+        }
+        try {
+            SCVE_RefitButtons.update(false); // the campaign has its own officers
+        } catch (Throwable t) {
+            turnOff(t);
+        }
+    }
+
+    // reflection into the game's UI: never crash the game over it
+    private static void turnOff(Throwable t) {
+        available = false;
+        log.error("Turning off the officer, save and filter buttons until the game is restarted", t);
     }
 
     @Override
@@ -59,14 +75,9 @@ public class SCVE_ButtonPlugin extends BaseEveryFrameCombatPlugin {
         timer = CHECK_INTERVAL;
         try {
             SCVE_FilterButton.update();
-            if (isShownInSelectedMission()) {
-                SCVE_OfficerButton.update();
-            } else {
-                SCVE_OfficerButton.remove();
-            }
-        } catch (Throwable t) { // reflection into the game's UI: never crash the title screen over it
-            available = false;
-            log.error("Turning off the officer, save and filter buttons until the game is restarted", t);
+            SCVE_RefitButtons.update(isOfficerButtonShown());
+        } catch (Throwable t) {
+            turnOff(t);
         }
     }
 }
