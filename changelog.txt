@@ -12,7 +12,7 @@ Version 1.8.5
 - new Saved Variants mission with every ship you saved
 - saving a variant never overwrites a different one anymore. The new file gets a number
 - saving a variant shows a message that says whether it worked
-- with MagicLib enabled, a save button in the mission refit screen replaces the {Save Variant} hullmod. It can also save the ship as a goal variant
+- with MagicLib enabled, a save button in the refit screen replaces the {Save Variant} hullmod, in all main menu missions and the campaign. It can also save the ship as a goal variant
 - fixed station and module parts in the ship lists with the light ship filter or no filter
 
 Version 1.8.4

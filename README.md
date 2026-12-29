@@ -14,5 +14,6 @@ Other Features:
 - Weapon/wing filters so you can also look at only the relevant mod gear (or mod gear + vanilla (or [REDACTED]^2 weapons))
 - Custom weapon, wing and hullmod filters, made in the same window
 - Perma-modding s-mods in case you want to try out some builds without loading the campaign and doing a bunch of console commands
+- Saving any ship to a variant file, in main menu missions and the campaign. With MagicLib there are buttons for it in the refit screen, without it there's the {Save Variant} hullmod
 - Officers on any ship in this mod's missions (or all main menu missions, see `data/config/settings.json`), with the personality and skills you pick. Click the officer button in the refit screen. Only with MagicLib (which needs LazyLib) enabled
   - Both are optional. Everything else works without them

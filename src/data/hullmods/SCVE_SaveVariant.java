@@ -29,10 +29,10 @@ public class SCVE_SaveVariant extends BaseHullMod {
         SCVE_SavedVariants.saveAndReport(shipVariant, shipVariant.isGoalVariant());
     }
 
-    // the save button replaces it in missions
+    // with MagicLib, the save button replaces it
     @Override
     public boolean showInRefitScreenModPickerFor(ShipAPI ship) {
-        return !SCVE_ButtonPlugin.isShownInSelectedMission();
+        return !SCVE_ButtonPlugin.isAvailable();
     }
 
     @Override

@@ -6,7 +6,7 @@
         "SCVE_ButtonPlugin": "data.scripts.SCVE_ButtonPlugin",
     },
 
-    # OFFICER AND SAVE BUTTONS IN MISSION REFIT (needs MagicLib)
+    # OFFICER BUTTON IN MISSION REFIT (needs MagicLib)
     # false = only in this mod's missions
     # true = in all main menu missions
     # Default false
