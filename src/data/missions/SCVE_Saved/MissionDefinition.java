@@ -26,6 +26,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
 
     private static final Logger log = Global.getLogger(MissionDefinition.class);
     private static final int MAX_NAMES_IN_BRIEFING = 3;
+    private static final float MISSION_CR = 0.7f; // what ships have in other missions
 
     @Override
     public void defineMission(MissionDefinitionAPI api) {
@@ -67,6 +68,10 @@ public class MissionDefinition implements MissionDefinitionPlugin {
             // the game remembers edits by the ship's place in the fleet, which changes when more ships are saved.
             // So this always starts from the saved file
             ship.setVariant(saved.getVariant(), false, true);
+            // the crew was picked for the empty hull. Some hullmods need more, and too few would lower the CR
+            ship.getCrewComposition().setCrew(ship.getMinCrew());
+            ship.updateStats();
+            ship.getRepairTracker().setCR(MISSION_CR);
             flagship = false;
         }
     }
