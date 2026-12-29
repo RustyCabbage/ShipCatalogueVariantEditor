@@ -75,7 +75,7 @@
     "filterNew": "New filter",
     "filterDelete": "Delete filter",
     "filterRules": "Rules",
-    "filterBetweenGroups": "between groups. Up and Down move a rule within its group and into other groups",
+    "filterBetweenGroups": "between groups. Up and Down also move rules into other groups",
     "filterNoRules": "No rules yet, so everything matches.",
     "filterAnd": "and",
     "filterOr": "or",

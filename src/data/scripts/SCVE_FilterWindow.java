@@ -258,7 +258,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
                 CustomPanelAPI row = createRow();
                 addButton(row, getString(filter.orBetweenGroups ? "filterOr" : "filterAnd"), OR_WIDTH, 0f, ROW_PAD, true,
                           () -> filter.orBetweenGroups = !filter.orBetweenGroups);
-                addText(row, getString("filterBetweenGroups"), 500f, OR_WIDTH + 2f * GAP, ROW_PAD, Alignment.LMID, Misc.getGrayColor());
+                addText(row, getString("filterBetweenGroups"), 750f, OR_WIDTH + 2f * GAP, ROW_PAD, Alignment.LMID, Misc.getGrayColor());
                 list.addCustom(row, 0f);
             }
             for (Rule rule : group.rules) {
