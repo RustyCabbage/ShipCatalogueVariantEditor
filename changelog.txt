@@ -6,6 +6,7 @@ Version 1.8.5
 - with MagicLib enabled, the refit screen in this mod's missions has an officer button to pick the personality and skills in game. It leaves nothing in the variant. MagicLib is optional. A setting in data/config/settings.json shows it in all main menu missions
 - removed the Add Officer, Remove Officer and Officer Details hullmods and custom_officer.json. The officer button replaces them, so officers now need MagicLib
 - fixed the variant validator crashing the game when a mod has a fighter or ship with a broken phase cloak. The mission briefing says which one
+- took the variant validator off the mission list for now. To get it back, add a line with SCVE_Validate to data/missions/mission_list.csv
 - fixed saved variants losing parts: modules with the same hull but different loadouts, modules of modules, weapons without a weapon group and s-modded built-in hullmods
 - the weapon, wing and hullmod filters no longer stay on in missions from the game or other mods
 - with MagicLib enabled, a Filters button on the mission screen opens a window to pick the ship, weapon/wing and hullmod filters and the mod, instead of holding keys while clicking on the mission. The keys still work
