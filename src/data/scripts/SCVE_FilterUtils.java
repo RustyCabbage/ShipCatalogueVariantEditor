@@ -2,6 +2,7 @@ package data.scripts;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.loading.*;
 import com.fs.starfarer.api.mission.MissionDefinitionAPI;
@@ -36,6 +37,7 @@ public class SCVE_FilterUtils {
     private static boolean shipFilterUsed = false;
     private static String currentModId = null;
     private static boolean keysIgnored = false;
+    private static boolean loadoutUnhidden = false;
 
     /** Call after setFilter() when the mission's ships come from the custom filter. */
     public static void reportShipFilterUsed() {
@@ -86,6 +88,11 @@ public class SCVE_FilterUtils {
 
     public static void restoreOriginalData(boolean restoreWeapons, boolean restoreWings, boolean restoreHullmods) {
         SCVE_FilterResetPlugin.reportFiltersRestored();
+        restoreSpecs(restoreWeapons, restoreWings, restoreHullmods);
+    }
+
+    private static void restoreSpecs(boolean restoreWeapons, boolean restoreWings, boolean restoreHullmods) {
+        loadoutUnhidden = false;
         if (restoreWeapons) {
             for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
                 weapon.getTags().clear();
@@ -116,6 +123,52 @@ public class SCVE_FilterUtils {
                 hullModSpec.setDestroyerCost(hullModCosts.get(1));
                 hullModSpec.setCruiserCost(hullModCosts.get(2));
                 hullModSpec.setCapitalCost(hullModCosts.get(3));
+            }
+        }
+    }
+
+    /**
+     * Applies the weapon, wing and hullmod filters again, without loading the selected mission again. What the ship in
+     * the refit screen already has keeps its usual cost, since the huge cost of filtered items would ruin its OP.
+     */
+    static void applyInRefit(ShipVariantAPI variant) {
+        restoreSpecs(true, true, true);
+        filterWeaponsAndWings(weaponWingFilter, currentModId);
+        addExtraHullMods(hullModFilter);
+        unhideLoadout(variant);
+    }
+
+    /** Call when the refit screen shows another ship. Returns whether any costs changed. */
+    static boolean updateLoadoutInRefit(ShipVariantAPI variant) {
+        if (loadoutUnhidden) { // the last ship's
+            applyInRefit(variant);
+            return true;
+        }
+        unhideLoadout(variant);
+        return loadoutUnhidden;
+    }
+
+    private static void unhideLoadout(ShipVariantAPI variant) {
+        for (String slotId : variant.getFittedWeaponSlots()) {
+            WeaponSpecAPI weaponSpec = variant.getWeaponSpec(slotId);
+            Float cost = (weaponSpec == null) ? null : ORIGINAL_WEAPON_OP_COST_MAP.get(weaponSpec.getWeaponId());
+            if (cost != null && weaponSpec.getOrdnancePointCost(null) != cost) {
+                weaponSpec.setOrdnancePointCost(cost);
+                loadoutUnhidden = true;
+            }
+        }
+        for (String wingId : variant.getFittedWings()) {
+            FighterWingSpecAPI wingSpec = Global.getSettings().getFighterWingSpec(wingId);
+            Float cost = ORIGINAL_WING_OP_COST_MAP.get(wingId);
+            if (wingSpec != null && cost != null && wingSpec.getOpCost(null) != cost) {
+                wingSpec.setOpCost(cost);
+                loadoutUnhidden = true;
+            }
+        }
+        for (String slotId : variant.getStationModules().keySet()) {
+            ShipVariantAPI module = variant.getModuleVariant(slotId);
+            if (module != null) {
+                unhideLoadout(module);
             }
         }
     }
@@ -203,6 +256,12 @@ public class SCVE_FilterUtils {
     }
 
     public static String createFilterBriefing(MissionDefinitionAPI api) {
+        String briefingText = getFilterBriefing();
+        api.addBriefingItem(briefingText);
+        return briefingText;
+    }
+
+    static String getFilterBriefing() {
         String
                 shipFilterText = getString("filterNone"),
                 weaponWingFilterText = getString("filterDefault"),
@@ -249,11 +308,9 @@ public class SCVE_FilterUtils {
             default: // case 0
                 break;
         }
-        String briefingText = getString("filterBriefingS") + shipFilterText + getString("filterBriefingBreak")
+        return getString("filterBriefingS") + shipFilterText + getString("filterBriefingBreak")
                 + getString("filterBriefingW") + weaponWingFilterText + getString("filterBriefingBreak")
                 + getString("filterBriefingH") + extraHullModText;
-        api.addBriefingItem(briefingText);
-        return briefingText;
     }
 
     public static Set<String> getFilteredShips(int filterLevel) {
