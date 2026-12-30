@@ -17,6 +17,8 @@ public class SCVE_ShipSource {
 
     public enum Kind {VANILLA, MOD, CUSTOM, MODULAR, SAVED}
 
+    private static final int MAX_MODS_WITH_NAMES = 12; // more get their ids in the briefing, which are shorter
+
     private static SCVE_ShipSource selected = new SCVE_ShipSource(Kind.VANILLA, null);
 
     public final Kind kind;
@@ -73,6 +75,18 @@ public class SCVE_ShipSource {
 
     public static void addBriefing(MissionDefinitionAPI api) {
         List<SCVE_ShipSource> sources = getAll();
+        if (!SCVE_ButtonPlugin.isAvailable()) { // the arrow keys are the only way to pick one, so show all of them
+            List<String> texts = new ArrayList<>();
+            for (SCVE_ShipSource source : sources) {
+                String text = source.kind == Kind.MOD && modToHull.size() > MAX_MODS_WITH_NAMES ? source.modId : source.getName();
+                texts.add(source.equals(selected) ? "**" + text + "**" : text);
+            }
+            // a long list gets more lines, which go up over the items above it
+            api.addBriefingItem("");
+            api.addBriefingItem("");
+            api.addBriefingItem(getString("sourceBriefingAll") + String.join(", ", texts));
+            return;
+        }
         api.addBriefingItem(String.format(getString("sourceBriefing"), selected.getName(), sources.indexOf(selected) + 1, sources.size()));
     }
 
