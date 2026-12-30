@@ -3,7 +3,7 @@
   "name":"~Ship Catalogue / Variant Editor",
   "author":"rubi",
   "utility":"true",
-  "version":"1.8.5",
+  "version":"1.9.0",
   "description":"Creates test missions for more convenient browsing through ship catalogues / variant editing.",
   "gameVersion":"0.98.5a-RC10",
   "jars":["jars/SCVE.jar"],

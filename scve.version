@@ -6,9 +6,9 @@
     "modVersion":
     {
         "major":1,
-        "minor":8,
-        "patch":"4"
+        "minor":9,
+        "patch":"0"
     },
-    "directDownloadURL":"https://github.com/RustyCabbage/ShipCatalogueVariantEditor/releases/download/v1.8.4/SCVE.v1.8.4.zip",
+    "directDownloadURL":"https://github.com/RustyCabbage/ShipCatalogueVariantEditor/releases/download/v1.9.0/SCVE.v1.9.0.zip",
     "changelogURL":"https://raw.githubusercontent.com/RustyCabbage/ShipCatalogueVariantEditor/main/changelog.txt"
 }
