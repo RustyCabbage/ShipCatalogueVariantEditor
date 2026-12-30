@@ -53,6 +53,9 @@ public class SCVE_IntegrateHullmod extends BaseHullMod {
 
     @Override
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship, float width, boolean isForModSpec) {
+        if (ship == null) { // in the codex
+            return;
+        }
         ArrayList<String> hullmods = (ArrayList<String>) ship.getVariant().getNonBuiltInHullmods();
         if (hullmods.isEmpty()) return;
         String id = hullmods.get(hullmods.size() - 1);
