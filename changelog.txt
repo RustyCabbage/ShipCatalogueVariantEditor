@@ -18,7 +18,7 @@ Version 1.8.5
 - with MagicLib enabled, a save button in the refit screen replaces the {Save Variant} hullmod, in all main menu missions and the campaign. It can also save the ship as a goal variant
 - ships with 0 ordnance points are left out of the ship lists
 - press F3 with the mouse on {Save Variant} to save the ship as a goal variant
-- fixed a crash when opening {Save Variant} in the codex
+- fixed a crash when opening this mod's hullmods in the codex
 - {Save Variant} is now also removed from ship modules before the campaign is saved
 - the option to show all hidden hullmods now warns that hullmods made for one ship can crash on others
 - fixed station and module parts in the ship lists with the light ship filter or no filter
