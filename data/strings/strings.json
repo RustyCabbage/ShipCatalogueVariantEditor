@@ -8,6 +8,7 @@
     "wingDataCSV": "data/hulls/wing_data.csv",
     "vanillaTagline": "Vanilla Ships",
     "sourceBriefing": "Ships From: %s (%s of %s)",
+    "sourceBriefingAll": "Ships From: ",
     "sourceVANILLA": "Vanilla",
     "sourceCUSTOM": "Custom filter",
     "sourceMODULAR": "Modular ships",
