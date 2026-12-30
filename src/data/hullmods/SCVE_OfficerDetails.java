@@ -4,7 +4,7 @@ import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
 
 /**
- * Does nothing and is never listed. Variants saved before 1.9.0 can still contain it, and the game can't load a variant
+ * Does nothing and is never listed. Variants saved before 2.0.0 can still contain it, and the game can't load a variant
  * with a hullmod that doesn't exist, so it only takes itself off those ships.
  */
 public class SCVE_OfficerDetails extends BaseHullMod {

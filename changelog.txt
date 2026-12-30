@@ -1,4 +1,4 @@
-Version 1.9.0
+Version 2.0.0
 - updated for 0.98.5a (RC10)
 - the heavy ship filter now also hides ships you haven't unlocked in the codex
 - fixed the heavy and light weapon/wing filters using the wrong mods' wings
