@@ -96,6 +96,7 @@ public class SCVE_SaveVariant extends BaseHullMod {
         tooltip.addPara("Move %s to a %s folder", pad / 2f, Misc.getHighlightColor()
                 , variantFileName, "../data/variants/");
         tooltip.addPara("Reload the game!",pad/2f);
+        tooltip.setBulletedListMode(null); // or the description gets a dash when the game fills the tooltip again
     }
 
     /** An invisible part of the tooltip that saves the ship when the key is pressed while the tooltip is shown. */
