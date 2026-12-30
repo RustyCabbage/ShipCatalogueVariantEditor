@@ -51,7 +51,7 @@ public class SCVE_ButtonPlugin extends BaseEveryFrameCombatPlugin {
             return;
         }
         try {
-            SCVE_RefitButtons.update(false); // the campaign has its own officers
+            SCVE_RefitButtons.update(false, false); // the campaign has its own officers
         } catch (Throwable t) {
             turnOff(t);
         }
@@ -75,7 +75,7 @@ public class SCVE_ButtonPlugin extends BaseEveryFrameCombatPlugin {
         timer = CHECK_INTERVAL;
         try {
             SCVE_FilterButton.update();
-            SCVE_RefitButtons.update(isOfficerButtonShown());
+            SCVE_RefitButtons.update(isOfficerButtonShown(), SCVE_FilterResetPlugin.isOwnMissionSelected());
         } catch (Throwable t) {
             turnOff(t);
         }

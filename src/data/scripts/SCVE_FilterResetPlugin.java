@@ -54,7 +54,7 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
         }
         if (filtersChanged) {
             // the game sets the title before it loads the mission
-            missionTitle = findMissionTitle(getMissionDetail());
+            missionTitle = findLabel(getMissionDetail(), MISSION_TITLE_PREFIX);
             filteredMission = (missionTitle == null) ? null : missionTitle.getText();
             filtersChanged = false;
             if (missionTitle == null) {
@@ -99,16 +99,25 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
         return invoke.invoke(method, object, new Object[0]);
     }
 
-    private static LabelAPI findMissionTitle(UIComponentAPI component) {
+    /** Shows the filters in the selected mission's briefing after they changed without loading it again. */
+    static void updateBriefing() {
+        String prefix = "- " + SCVE_Utils.getString("filterBriefingS"); // the game adds the dash
+        LabelAPI briefing = findLabel(getMissionDetail(), prefix);
+        if (briefing != null) {
+            briefing.setText("- " + SCVE_FilterUtils.getFilterBriefing());
+        }
+    }
+
+    private static LabelAPI findLabel(UIComponentAPI component, String prefix) {
         if (component instanceof LabelAPI) {
             String text = ((LabelAPI) component).getText();
-            return text != null && text.startsWith(MISSION_TITLE_PREFIX) ? (LabelAPI) component : null;
+            return text != null && text.startsWith(prefix) ? (LabelAPI) component : null;
         }
         if (component instanceof UIPanelAPI) {
             for (UIComponentAPI child : ((UIPanelAPI) component).getChildrenCopy2()) {
-                LabelAPI title = findMissionTitle(child);
-                if (title != null) {
-                    return title;
+                LabelAPI label = findLabel(child, prefix);
+                if (label != null) {
+                    return label;
                 }
             }
         }

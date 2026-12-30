@@ -18,7 +18,7 @@ import static data.scripts.SCVE_Utils.getString;
 /**
  * The buttons on the refit screen to save the ship, which replace the {Save Variant} hullmod. They're in the same place in
  * missions and the campaign. In missions they can come with an officer portrait and button above them, in the spot where
- * the campaign shows the captain.
+ * the campaign shows the captain, and in this mod's missions with a button for the filters next to them.
  * Uses MagicLib. Don't touch it without checking SCVE_ButtonPlugin.isAvailable() first.
  */
 class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
@@ -26,7 +26,7 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
     // same place and size as the captain's portrait in the campaign
     private static final float X = 4f, Y = 56f, OFFICER_WIDTH = 245f, SAVE_WIDTH = 110f, PORTRAIT_SIZE = 99f, BUTTON_HEIGHT = 25f, SAVE_Y = Y + PORTRAIT_SIZE + 5f;
 
-    private enum Action {OFFICER, SAVE, GOAL_VARIANT}
+    private enum Action {OFFICER, SAVE, GOAL_VARIANT, FILTERS}
 
     private static boolean saveAsGoalVariant = false; // until the game is closed
 
@@ -34,13 +34,14 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
     private static UIPanelAPI currentParent = null;
     private static FleetMemberAPI currentMember = null;
     private static PersonAPI currentCaptain = null;
-    private static boolean currentWithOfficer = false;
+    private static boolean currentWithOfficer = false, currentWithFilters = false;
+    private static FleetMemberAPI filteredMember = null; // the last ship that the filters were adjusted to
 
     static boolean isSupported() {
         return BoxedRefitTab.class.getName() != null && UIFinder.class.getName() != null && ReflectionUtils.class.getName() != null;
     }
 
-    static void update(boolean withOfficer) {
+    static void update(boolean withOfficer, boolean withFilters) {
         UIPanelAPI refitTab = UIFinder.getRefitTab();
         BoxedRefitTab refit = (refitTab == null) ? null : BoxedRefitTab.get(refitTab);
         FleetMemberAPI member = (refit == null) ? null : refit.getCurrentMember();
@@ -50,6 +51,14 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
                 || isStockVariantEditor(refitTab)) {
             remove();
             return;
+        }
+        if (!withFilters) {
+            filteredMember = null;
+        } else if (member != filteredMember && refit.getCurrentVariant() != null) {
+            filteredMember = member;
+            if (SCVE_FilterUtils.updateLoadoutInRefit(refit.getCurrentVariant())) {
+                redraw(refit);
+            }
         }
         // the refit screen clears this panel whenever another ship is picked
         UIPanelAPI parent = (UIPanelAPI) ReflectionUtils.invoke(refit.getRefitPanel(), "getOfficerAndCRDisplay");
@@ -61,12 +70,13 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
                 && parent == currentParent
                 && member == currentMember
                 && withOfficer == currentWithOfficer
+                && withFilters == currentWithFilters
                 && member.getCaptain() == currentCaptain
                 && parent.getChildrenCopy2().contains(current)) {
             return;
         }
         remove();
-        add(parent, member, withOfficer);
+        add(parent, member, withOfficer, withFilters);
     }
 
     // the dev mode variant editor has its own personality picker in the same place
@@ -85,14 +95,20 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
         currentCaptain = null;
     }
 
-    private static void add(UIPanelAPI parent, FleetMemberAPI member, boolean withOfficer) {
-        CustomPanelAPI panel = Global.getSettings().createCustom(withOfficer ? OFFICER_WIDTH : 2f * SAVE_WIDTH,
+    private static void add(UIPanelAPI parent, FleetMemberAPI member, boolean withOfficer, boolean withFilters) {
+        float buttonsWidth = (withFilters ? 3f : 2f) * SAVE_WIDTH;
+        CustomPanelAPI panel = Global.getSettings().createCustom(withOfficer ? Math.max(OFFICER_WIDTH, buttonsWidth) : buttonsWidth,
                                                                  withOfficer ? SAVE_Y - Y + BUTTON_HEIGHT : BUTTON_HEIGHT,
                                                                  new SCVE_RefitButtons());
         if (withOfficer) {
             addOfficer(panel, member);
         }
         addSaveButtons(panel, withOfficer ? SAVE_Y - Y : 0f);
+        if (withFilters) {
+            TooltipMakerAPI filters = panel.createUIElement(SAVE_WIDTH, BUTTON_HEIGHT, false);
+            filters.addButton(getString("filterButton"), Action.FILTERS, SAVE_WIDTH - 5f, BUTTON_HEIGHT, 0f);
+            panel.addUIElement(filters).inTL(2f * SAVE_WIDTH - 5f, withOfficer ? SAVE_Y - Y : 0f);
+        }
 
         parent.addComponent(panel).inTL(X, withOfficer ? Y : SAVE_Y);
         current = panel;
@@ -100,6 +116,7 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
         currentMember = member;
         currentCaptain = member.getCaptain();
         currentWithOfficer = withOfficer;
+        currentWithFilters = withFilters;
     }
 
     private static void addSaveButtons(CustomPanelAPI panel, float y) {
@@ -153,12 +170,27 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
             }
             return;
         }
+        if (buttonId == Action.FILTERS) {
+            SCVE_FilterWindow.showInRefit(SCVE_RefitButtons::applyFilters);
+            return;
+        }
         SCVE_OfficerWindow.show(member, new SCVE_OfficerWindow.Listener() {
             @Override
             public void officerChanged(PersonAPI officer) {
                 setOfficer(member, officer);
             }
         });
+    }
+
+    // the lists of weapons, wings and hullmods are made when they're opened, so they need no update
+    private static void applyFilters() {
+        BoxedRefitTab refit = BoxedRefitTab.get();
+        if (refit == null || refit.getCurrentVariant() == null) {
+            return;
+        }
+        SCVE_FilterUtils.applyInRefit(refit.getCurrentVariant());
+        redraw(refit);
+        SCVE_FilterResetPlugin.updateBriefing();
     }
 
     // only changes the fleet member's captain: nothing is written to the variant
@@ -170,7 +202,11 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
         if (refit == null || refit.getCurrentMember() != member) {
             return;
         }
-        // redraws the ship and its stats with the new officer. This marks the variant as edited, so put that back after
+        redraw(refit);
+    }
+
+    // redraws the ship and its stats. This marks the variant as edited, so put that back after
+    private static void redraw(BoxedRefitTab refit) {
         boolean edited = Boolean.TRUE.equals(ReflectionUtils.invoke(refit.getRefitPanel(), "isEditedSinceSave"));
         refit.syncWithCurrentVariant();
         refit.setEditedSinceSave(edited);

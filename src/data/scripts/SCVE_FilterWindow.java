@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,6 +61,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
 
     private final Runnable afterApply;
     private final UIPanelAPI parent;
+    private final boolean inRefit;
     private final Map<Type, FilterList> filters = SCVE_CustomFilter.copySaved();
     private int shipFilter = SCVE_FilterUtils.shipFilter;
     private int weaponWingFilter = SCVE_FilterUtils.weaponWingFilter;
@@ -91,7 +93,16 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         }
     }
 
+    /** Without the ships and mods to show, since that would change the mission's fleet. */
+    static void showInRefit(Runnable afterApply) {
+        show(false, true, afterApply);
+    }
+
     static void show(boolean isShipMission, Runnable afterApply) {
+        show(isShipMission, false, afterApply);
+    }
+
+    private static void show(boolean isShipMission, boolean inRefit, Runnable afterApply) {
         UIPanelAPI screen = Global.getSettings().getScreenPanel();
         if (screen == null || (open != null && screen.getChildrenCopy2().contains(open.panel))) {
             return;
@@ -101,12 +112,13 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         } else if (tab == Type.SHIPS) {
             tab = null;
         }
-        open = new SCVE_FilterWindow(screen, afterApply);
+        open = new SCVE_FilterWindow(screen, inRefit, afterApply);
         open.rebuild();
     }
 
-    private SCVE_FilterWindow(UIPanelAPI parent, Runnable afterApply) {
+    private SCVE_FilterWindow(UIPanelAPI parent, boolean inRefit, Runnable afterApply) {
         this.parent = parent;
+        this.inRefit = inRefit;
         this.afterApply = afterApply;
     }
 
@@ -153,10 +165,14 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     // the top and bottom of all tabs
     private void createFrame() {
         addTitle(getString("filterWindowTitle"));
-        int tabs = Type.values().length + 1;
+        List<Type> types = new ArrayList<>(Arrays.asList(Type.values()));
+        if (inRefit) {
+            types.remove(Type.SHIPS);
+        }
+        int tabs = types.size() + 1;
         float tabWidth = (INNER_WIDTH - (tabs - 1) * GAP) / tabs, x = PAD;
         addTab("filterTabShown", null, tabWidth, x);
-        for (Type type : Type.values()) {
+        for (Type type : types) {
             x += tabWidth + GAP;
             addTab("filterTab" + type.name(), type, tabWidth, x);
         }
@@ -176,7 +192,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     private void createShownOptions() {
         createFrame();
         float y = 90f;
-        if (modId != null) {
+        if (modId != null && !inRefit) {
             final List<String> modIds = SCVE_ModList.getModIds();
             final int index = modIds.indexOf(modId);
             addText(panel, getString("filterMod"), 90f, PAD, y, Alignment.LMID, Misc.getTextColor());
@@ -185,14 +201,19 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
             addButton(panel, ">", 30f, PAD + 530f, y, modIds.size() > 1, () -> modId = modIds.get(Math.floorMod(index + 1, modIds.size())));
         }
         String prefix = modId == null ? "" : "Mod"; // the same filters show other things in missions that show one mod
-        addOptions(0, "filterShips", shipFilter, level -> shipFilter = level,
-                   "filterShips0", "filterShips1", "filterShips2");
-        addOptions(1, "filterWeaponsWings", weaponWingFilter, level -> weaponWingFilter = level,
+        int column = 0;
+        if (!inRefit) {
+            addOptions(column++, "filterShips", shipFilter, level -> shipFilter = level,
+                       "filterShips0", "filterShips1", "filterShips2");
+        }
+        addOptions(column++, "filterWeaponsWings", weaponWingFilter, level -> weaponWingFilter = level,
                    "filterWeapons" + prefix + "0", "filterWeapons" + prefix + "1", "filterWeapons2", "filterWeapons3", "filterOwn");
-        addOptions(2, "filterHullMods", hullModFilter, level -> hullModFilter = level,
+        addOptions(column, "filterHullMods", hullModFilter, level -> hullModFilter = level,
                    "filterHullMods0", "filterHullMods1", "filterHullMods2", "filterHullMods3", "filterOwn");
         addButton(panel, getString("filterReset"), 180f, PAD, HEIGHT - PAD - BUTTON_HEIGHT, true, () -> {
-            shipFilter = SCVE_ModPlugin.DEFAULT_SHIP_FILTER;
+            if (!inRefit) {
+                shipFilter = SCVE_ModPlugin.DEFAULT_SHIP_FILTER;
+            }
             weaponWingFilter = SCVE_ModPlugin.DEFAULT_WEAPON_WING_FILTER;
             hullModFilter = SCVE_ModPlugin.DEFAULT_HULLMOD_FILTER;
         });
@@ -384,7 +405,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         SCVE_FilterUtils.shipFilter = shipFilter;
         SCVE_FilterUtils.weaponWingFilter = weaponWingFilter;
         SCVE_FilterUtils.hullModFilter = hullModFilter;
-        if (modId != null) {
+        if (modId != null && !inRefit) {
             SCVE_ModList.select(modId);
         }
         closing = true;
