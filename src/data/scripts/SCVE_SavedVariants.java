@@ -385,15 +385,39 @@ public class SCVE_SavedVariants {
      * @throws RuntimeException if a part of it isn't in the game, for example because its mod is off
      */
     public static ShipVariantAPI load(String fileName) throws IOException, JSONException {
-        return load(fileName, new LinkedHashSet<String>());
+        return load(fileName, new LinkedHashSet<String>(), null);
+    }
+
+    // IN ONE TEXT, for SCVE_MissionLoadouts
+
+    static String toText(ShipVariantAPI variant) throws JSONException {
+        LinkedHashMap<String, String> files = createVariantFiles(variant, variant.isGoalVariant(), 1);
+        return new JSONObject().put("ship", files.keySet().iterator().next()).put("files", new JSONObject(files)).toString(4);
+    }
+
+    static ShipVariantAPI fromText(String text) throws IOException, JSONException {
+        JSONObject json = new JSONObject(text), filesJson = json.getJSONObject("files");
+        Map<String, String> files = new LinkedHashMap<>();
+        for (String name : JSONObject.getNames(filesJson)) {
+            files.put(name, filesJson.getString(name));
+        }
+        return load(json.getString("ship"), new LinkedHashSet<String>(), files);
+    }
+
+    static boolean isSameLoadout(ShipVariantAPI variant, ShipVariantAPI other) {
+        Map<String, String> files = createVariantFiles(variant, false, 1), otherFiles = createVariantFiles(other, false, 1);
+        files.replaceAll((name, data) -> simplify(data, true));
+        otherFiles.replaceAll((name, data) -> simplify(data, true));
+        return files.equals(otherFiles);
     }
 
     // the same order as when the game loads a .variant file
-    private static ShipVariantAPI load(String fileName, Set<String> parents) throws IOException, JSONException {
+    // files has the contents by file name. If it's null, they are read from disk
+    private static ShipVariantAPI load(String fileName, Set<String> parents, Map<String, String> files) throws IOException, JSONException {
         if (!parents.add(fileName)) {
             throw new RuntimeException(fileName + " is a module of itself");
         }
-        JSONObject json = new JSONObject(read(fileName));
+        JSONObject json = new JSONObject(files == null ? read(fileName) : files.get(fileName));
         ShipHullSpecAPI hullSpec = require(Global.getSettings().getHullSpec(json.getString("hullId")), json.getString("hullId"));
         if (SCVE_Utils.isMissingPhaseCloak(hullSpec)) {
             throw new RuntimeException(hullSpec.getHullId() + " has a broken phase cloak");
@@ -444,7 +468,7 @@ public class SCVE_SavedVariants {
             JSONObject module = modules.getJSONObject(i);
             String slotId = JSONObject.getNames(module)[0];
             require(hullSpec.getWeaponSlot(slotId), slotId);
-            variant.setModuleVariant(slotId, load(module.getString(slotId), new LinkedHashSet<>(parents)));
+            variant.setModuleVariant(slotId, load(module.getString(slotId), new LinkedHashSet<>(parents), files));
         }
         return variant;
     }

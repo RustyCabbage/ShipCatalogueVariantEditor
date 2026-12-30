@@ -1,0 +1,29 @@
+Every ship from the game and your mods, sorted by tech type, size and DP.
+
+With MagicLib, click "Filters" at the top right to choose where the ships are from and what else is shown. "Ships from" can be vanilla, one of your mods, your own filter, all ships with modules or the ships you saved.
+
+Loadouts you change here are remembered for each ship, also when you show other ships in between. "Reset" forgets them for the ships that are shown. Saved ships are different: they always start from their file, so save them again to keep changes. To remove a saved ship from the list, delete its file in Starsector/saves/common/SCVE.
+
+You can also use these keys:
+
+Hold LEFT/RIGHT ARROW while clicking on the mission to switch where the ships are from.
+
+Hold Q or W while clicking on the mission to toggle between hiding ships (not for saved ships):
+    - heavy filter (removes HIDE_IN_CODEX and ships you haven't unlocked in the codex) /
+    - light filter (removes restricted) /
+    - no filter
+
+Hold A or S while clicking on the mission to toggle between hiding weapons/wings:
+    - heavy filter (only the shown mod's weapons/wings, or none if no mod is shown) /
+    - light filter (vanilla + the shown mod's weapons/wings) /
+    - default (all mod weapons/wings + vanilla) /
+    - no filter (including restricted weapons (wings currently glitchy))
+    - custom filter (made with the Filters button, needs MagicLib)
+
+Hold Z or X while clicking on the mission to toggle showing/hiding additional hullmods:
+    - default hullmods only /
+    - show add/remove perma-mod hullmods /
+    - show d-mods /
+    - show all hidden mods (hullmods made for one ship can crash on others)
+
+Hold SPACE while clicking on the mission to restore default weapon/wing/hullmod availability.

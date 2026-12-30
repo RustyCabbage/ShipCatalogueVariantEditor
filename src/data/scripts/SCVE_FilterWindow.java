@@ -66,7 +66,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     private int shipFilter = SCVE_FilterUtils.shipFilter;
     private int weaponWingFilter = SCVE_FilterUtils.weaponWingFilter;
     private int hullModFilter = SCVE_FilterUtils.hullModFilter;
-    private String modId = SCVE_FilterUtils.getCurrentModId();
+    private SCVE_ShipSource source = SCVE_ShipSource.getSelected();
 
     private Picker picker = null, shownPicker = null;
     private final Map<TextFieldAPI, Consumer<String>> textFields = new LinkedHashMap<>();
@@ -192,15 +192,15 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     private void createShownOptions() {
         createFrame();
         float y = 90f;
-        if (modId != null && !inRefit) {
-            final List<String> modIds = SCVE_ModList.getModIds();
-            final int index = modIds.indexOf(modId);
-            addText(panel, getString("filterMod"), 90f, PAD, y, Alignment.LMID, Misc.getTextColor());
-            addButton(panel, "<", 30f, PAD + 90f, y, modIds.size() > 1, () -> modId = modIds.get(Math.floorMod(index - 1, modIds.size())));
-            addButton(panel, SCVE_ModList.getName(modId), 400f, PAD + 125f, y, modIds.size() > 1, () -> pickMod(modIds));
-            addButton(panel, ">", 30f, PAD + 530f, y, modIds.size() > 1, () -> modId = modIds.get(Math.floorMod(index + 1, modIds.size())));
+        if (!inRefit) {
+            final List<SCVE_ShipSource> sources = SCVE_ShipSource.getAll();
+            final int index = sources.indexOf(source);
+            addText(panel, getString("filterSource"), 90f, PAD, y, Alignment.LMID, Misc.getTextColor());
+            addButton(panel, "<", 30f, PAD + 90f, y, true, () -> source = sources.get(Math.floorMod(index - 1, sources.size())));
+            addButton(panel, source.getName(), 400f, PAD + 125f, y, true, () -> pickSource(sources));
+            addButton(panel, ">", 30f, PAD + 530f, y, true, () -> source = sources.get(Math.floorMod(index + 1, sources.size())));
         }
-        String prefix = modId == null ? "" : "Mod"; // the same filters show other things in missions that show one mod
+        String prefix = source.modId == null ? "" : "Mod"; // the same filters show other things when one mod is shown
         int column = 0;
         if (!inRefit) {
             addOptions(column++, "filterShips", shipFilter, level -> shipFilter = level,
@@ -233,12 +233,12 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         }
     }
 
-    private void pickMod(List<String> modIds) {
-        final Map<String, String> nameToId = new LinkedHashMap<>();
-        for (String id : modIds) {
-            nameToId.put(SCVE_ModList.getName(id), id);
+    private void pickSource(List<SCVE_ShipSource> sources) {
+        final Map<String, SCVE_ShipSource> nameToSource = new LinkedHashMap<>();
+        for (SCVE_ShipSource option : sources) {
+            nameToSource.put(option.getName(), option);
         }
-        openPicker(new Picker(getString("filterMod"), new ArrayList<>(nameToId.keySet()), null, name -> modId = nameToId.get(name)));
+        openPicker(new Picker(getString("filterSource"), new ArrayList<>(nameToSource.keySet()), null, name -> source = nameToSource.get(name)));
     }
 
     // THE CUSTOM FILTERS
@@ -301,6 +301,7 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
                       () -> pickStat(getString("filterSortBy"), true, stat -> filter.sortBy = stat));
             addButton(panel, getString(filter.highestFirst ? "filterHighestFirst" : "filterLowestFirst"), 130f, PAD + 380f + STAT_WIDTH + GAP, y,
                       filter.sortBy != null, () -> filter.highestFirst = !filter.highestFirst);
+            addCheckbox(panel, getString("filterUseShips"), isUsed(), 140f, WIDTH - PAD - 140f, y, () -> setUsed(!isUsed()));
         } else {
             if (tab != Type.HULLMODS) {
                 addCheckbox(panel, getString("filterShowRestricted"), filter.showRestricted, 200f, PAD + 300f, y,
@@ -378,13 +379,18 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
     }
 
     private boolean isUsed() {
+        if (tab == Type.SHIPS) {
+            return source.kind == SCVE_ShipSource.Kind.CUSTOM;
+        }
         return (tab == Type.HULLMODS ? hullModFilter : weaponWingFilter) == SCVE_FilterUtils.CUSTOM_FILTER;
     }
 
     private void setUsed(boolean used) {
         if (tab == Type.HULLMODS) {
             hullModFilter = used ? SCVE_FilterUtils.CUSTOM_FILTER : 0;
-        } else if (tab != Type.SHIPS) {
+        } else if (tab == Type.SHIPS) {
+            source = SCVE_ShipSource.of(used ? SCVE_ShipSource.Kind.CUSTOM : SCVE_ShipSource.Kind.VANILLA);
+        } else {
             weaponWingFilter = used ? SCVE_FilterUtils.CUSTOM_FILTER : 2;
         }
     }
@@ -405,8 +411,8 @@ class SCVE_FilterWindow extends BaseCustomUIPanelPlugin {
         SCVE_FilterUtils.shipFilter = shipFilter;
         SCVE_FilterUtils.weaponWingFilter = weaponWingFilter;
         SCVE_FilterUtils.hullModFilter = hullModFilter;
-        if (modId != null && !inRefit) {
-            SCVE_ModList.select(modId);
+        if (!inRefit) {
+            SCVE_ShipSource.select(source);
         }
         closing = true;
         afterApply.run();

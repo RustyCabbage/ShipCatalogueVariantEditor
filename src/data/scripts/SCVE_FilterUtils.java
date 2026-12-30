@@ -48,11 +48,6 @@ public class SCVE_FilterUtils {
         return shipFilterUsed;
     }
 
-    /** The mod that the selected mission shows. null if it's not a mission that shows one mod at a time. */
-    static String getCurrentModId() {
-        return currentModId;
-    }
-
     /** For when a mission is loaded because of a button instead of the player clicking on it. */
     static void setKeysIgnored(boolean ignored) {
         keysIgnored = ignored;
