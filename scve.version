@@ -9,6 +9,6 @@
         "minor":9,
         "patch":"0"
     },
-    "directDownloadURL":"https://github.com/RustyCabbage/ShipCatalogueVariantEditor/releases/download/v1.9.0/SCVE.v1.9.0.zip",
+    "directDownloadURL":"https://github.com/RustyCabbage/ShipCatalogueVariantEditor/releases/latest/download/SCVE.zip",
     "changelogURL":"https://raw.githubusercontent.com/RustyCabbage/ShipCatalogueVariantEditor/main/changelog.txt"
 }
