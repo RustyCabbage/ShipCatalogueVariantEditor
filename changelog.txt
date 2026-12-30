@@ -11,8 +11,10 @@ Version 1.8.5
 - the weapon, wing and hullmod filters no longer stay on in missions from the game or other mods
 - with MagicLib enabled, a Filters button on the mission screen opens a window to pick the ship, weapon/wing and hullmod filters and the mod, instead of holding keys while clicking on the mission. The keys still work
 - with MagicLib enabled, a Filters button in the refit screen of this mod's missions changes the weapon, wing and hullmod filters without leaving it. What is already on the ship keeps its usual OP cost
-- the custom filters for ships, weapons, wings and hullmods are now made in the same window. It has several saved filters, groups of rules joined by "and" or "or" such as (A and B) or C, sorting for the Custom Showcase and shows how many match. It needs MagicLib and replaces custom_mission.csv and the custom_..._filter.csv files, so copy your old rules over by hand
-- new Saved Variants mission with every ship you saved
+- the custom filters for ships, weapons, wings and hullmods are now made in the same window. It has several saved filters, groups of rules joined by "and" or "or" such as (A and B) or C, sorting for the ships and shows how many match. It needs MagicLib and replaces custom_mission.csv and the custom_..._filter.csv files, so copy your old rules over by hand
+- the missions are combined into one, Ship Catalogue. "Ships from" in the Filters window picks vanilla, one of your mods, your own filter, all ships with modules or the ships you saved. Without MagicLib, hold LEFT or RIGHT ARROW while clicking on the mission
+- loadouts you change in the mission are remembered for each ship, instead of for each place in the list. Loadouts you changed in the old missions aren't carried over. Their files stay in saves/missions
+- the mission can show every ship you saved
 - saving a variant never overwrites a different one anymore. The new file gets a number
 - saving a variant shows a message that says whether it worked
 - with MagicLib enabled, a save button in the refit screen replaces the {Save Variant} hullmod, in all main menu missions and the campaign. It can also save the ship as a goal variant

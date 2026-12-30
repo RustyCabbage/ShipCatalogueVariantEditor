@@ -52,6 +52,7 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
         if (Global.getCurrentState() != GameState.TITLE) {
             return;
         }
+        SCVE_MissionLoadouts.saveChanges();
         if (filtersChanged) {
             // the game sets the title before it loads the mission
             missionTitle = findLabel(getMissionDetail(), MISSION_TITLE_PREFIX);

@@ -1,11 +1,15 @@
 # Ship Catalogue / Variant Editor (SCVE)
  
-Provides these out of campaign missions:
+Provides an out of campaign mission, Ship Catalogue, that can show:
 - a sorted list of all the ships in vanilla
-- a sorted list of all the ships added by mods filtered on a per-mod basis
+- a sorted list of all the ships added by one of your mods
 - ships that match your own filter, made in an in-game window (needs MagicLib)
+- all ships with modules
 - every variant you saved in the refit screen
-- variant validator for modders which can catch things like using too much/too little OP, going over default caps/vents, invalid weapons, fighter shield efficiency, etc. Off for now: to use it, add a line with `SCVE_Validate` to `data/missions/mission_list.csv`.
+
+Pick one with the Filters button (needs MagicLib) or by holding LEFT/RIGHT ARROW while clicking on the mission. Loadouts you change are remembered for each ship.
+
+There's also a variant validator for modders which can catch things like using too much/too little OP, going over default caps/vents, invalid weapons, fighter shield efficiency, etc. Off for now: to use it, add a line with `SCVE_Validate` to `data/missions/mission_list.csv`.
 
 No more relying on modders creating a showcase mission for you!
 
