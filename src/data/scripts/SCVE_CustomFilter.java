@@ -23,7 +23,7 @@ import java.util.regex.PatternSyntaxException;
 import static data.scripts.SCVE_ModPlugin.MOD_PREFIX;
 import static data.scripts.SCVE_Utils.getString;
 
-/** A named list of rules for the ships of the custom showcase, or for weapons, wings or hullmods. */
+/** A named list of rules for the ships in the mission, or for weapons, wings or hullmods. */
 public class SCVE_CustomFilter {
 
     private static final Logger log = Global.getLogger(SCVE_CustomFilter.class);
