@@ -5,9 +5,9 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
-import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.scripts.SCVE_FilterUtils;
 import org.apache.log4j.Logger;
 
 import java.util.ArrayList;
@@ -76,6 +76,6 @@ public class SCVE_DisIntegrateHullmod extends BaseHullMod {
     }
 
     public boolean isSModOrDMod(ShipAPI ship, String modId) {
-        return ship.getVariant().getSMods().contains(modId) || Global.getSettings().getHullModSpec(modId).hasTag(Tags.HULLMOD_DMOD);
+        return ship.getVariant().getSMods().contains(modId) || SCVE_FilterUtils.isDMod(modId);
     }
 }

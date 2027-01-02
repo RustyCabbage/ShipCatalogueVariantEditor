@@ -3,6 +3,7 @@ package data.scripts;
 import com.fs.starfarer.api.BaseModPlugin;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
@@ -25,6 +26,7 @@ public class SCVE_ModPlugin extends BaseModPlugin {
     private static final Logger log = Global.getLogger(SCVE_ModPlugin.class);
 
     public static Set<String> allModules = new HashSet<>();
+    public static Set<String> replacedVanillaHulls = new HashSet<>(); // a mod has its own .ship file for these
     public static ListMap<String> modToHull = new ListMap<>();
     public static ListMap<String> modToWeapon = new ListMap<>();
     public static ListMap<String> modToWing = new ListMap<>();
@@ -43,7 +45,8 @@ public class SCVE_ModPlugin extends BaseModPlugin {
     @Override
     public void onApplicationLoad() {
         allModules = getAllModuleIds();
-        modToHull = getModToHullListMap(allModules);
+        replacedVanillaHulls = new HashSet<>();
+        modToHull = getModToHullListMap(allModules, replacedVanillaHulls);
         modToWeapon = getModToWeaponListMap();
         modToWing = getModToWingListMap();
         SCVE_FilterUtils.getOriginalData();
@@ -64,6 +67,12 @@ public class SCVE_ModPlugin extends BaseModPlugin {
         }
     }
 
+    // the new sector's fleets get their weapons before onGameLoad(), so the filters' costs have to be gone by then
+    @Override
+    public void onNewGame() {
+        SCVE_FilterUtils.restoreOriginalData();
+    }
+
     // for save compatibility
     @Override
     public void beforeGameSave() {
@@ -79,8 +88,10 @@ public class SCVE_ModPlugin extends BaseModPlugin {
         // check for ships in storage / sold to markets
         for (MarketAPI market : Global.getSector().getEconomy().getMarketsCopy()) {
             for (SubmarketAPI submarket : market.getSubmarketsCopy()) {
-                if (submarket.getCargo().getMothballedShips() == null) continue;
-                for (FleetMemberAPI m : submarket.getCargo().getMothballedShips().getMembersListCopy()) {
+                // getCargo() would make cargo for every submarket that has none yet, and that would end up in the save
+                CargoAPI cargo = submarket.getCargoNullOk();
+                if (cargo == null || cargo.getMothballedShips() == null) continue;
+                for (FleetMemberAPI m : cargo.getMothballedShips().getMembersListCopy()) {
                     removeCampaignHullMods(m.getVariant());
                 }
             }
@@ -117,7 +128,7 @@ public class SCVE_ModPlugin extends BaseModPlugin {
         if (SCVE_ButtonPlugin.isAvailable()) {
             Global.getSector().addTransientScript(new SCVE_CampaignButtonScript());
         }
-        SCVE_FilterUtils.restoreOriginalData(true, true, true);
+        SCVE_FilterUtils.restoreOriginalData();
         for (FactionAPI faction : Global.getSector().getAllFactions()) {
             if (faction.getId().equals(Factions.PLAYER)) continue;
             Iterator<String> knownHullMods = faction.getKnownHullMods().iterator();

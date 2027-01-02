@@ -1,3 +1,15 @@
+Unreleased
+- fixed the game not starting when a mod has a line in ship_data.csv for a ship without a .ship file
+- fixed the weapon, wing and hullmod filters staying on in the main menu. They changed OP costs in the codex, and fleets in a new game could be generated without weapons
+- loading a saved game no longer undoes what other mods changed about weapons, wings and hullmods
+- fixed saved ships with d-mods not loading in the mission, which could also hide the other saved ships
+- fixed mods getting each other's ships, weapons and wings if the name of one mod's folder starts with the other's
+- vanilla ships with a .ship file replaced by a mod are in the vanilla list again
+- fixed fighter wings moving to another bay in saved variants and remembered loadouts if there's an empty bay before them
+- the perma-mod tools no longer turn d-mods into s-mods when a filter shows d-mods
+- saving a variant can no longer replace the whole list of saved variants if the list can't be read
+- the mod no longer adds empty cargo to every submarket when the campaign is saved
+
 Version 2.0.0
 - updated for 0.98.5a (RC10)
 - the heavy ship filter now also hides ships you haven't unlocked in the codex

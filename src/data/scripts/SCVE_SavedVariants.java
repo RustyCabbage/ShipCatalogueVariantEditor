@@ -184,7 +184,6 @@ public class SCVE_SavedVariants {
 
     private static String constructVariantData(ShipVariantAPI variant, boolean goalVariant, String variantFileName, String variantDisplayName, Map<String, String> moduleFileNames) {
         ArrayList<String>[] sortedModLists = sortModLists(variant);
-        ArrayList<String> nonBuiltInWings = new ArrayList<>(variant.getNonBuiltInWings()); // unsorted
         String data = "{" + newLine
                 + String.format("%s\"displayName\": %s,", tab, JSONObject.quote(variantDisplayName)) + newLine
                 + String.format("%s\"fluxCapacitors\": %s,", tab, variant.getNumFluxCapacitors()) + newLine
@@ -198,10 +197,23 @@ public class SCVE_SavedVariants {
                 + createArrayString(sortedModLists[3], ArrayType.suppressedMods) + newLine
                 + String.format("%s\"variantId\": \"%s\",", tab, variantFileName) + newLine
                 + createWeaponGroupString(variant) + newLine
-                + createArrayString(nonBuiltInWings, ArrayType.wings) + newLine
+                + createArrayString(getWings(variant), ArrayType.wings) + newLine
                 + createModulesString(moduleFileNames) + newLine
                 + "}";
         return data;
+    }
+
+    // without the built-in ones. Empty bays are "", or the wings after them would move to other bays
+    private static ArrayList<String> getWings(ShipVariantAPI variant) {
+        List<String> wings = variant.getWings();
+        ArrayList<String> nonBuiltInWings = new ArrayList<>();
+        for (int i = variant.getHullSpec().getBuiltInWings().size(); i < wings.size(); i++) {
+            nonBuiltInWings.add(wings.get(i) == null ? "" : wings.get(i));
+        }
+        while (!nonBuiltInWings.isEmpty() && nonBuiltInWings.get(nonBuiltInWings.size() - 1).isEmpty()) {
+            nonBuiltInWings.remove(nonBuiltInWings.size() - 1);
+        }
+        return nonBuiltInWings;
     }
 
     private static ArrayList<String>[] sortModLists(ShipVariantAPI variant) {
@@ -304,7 +316,14 @@ public class SCVE_SavedVariants {
     /** The file names of all saved ships, oldest first. Files that were deleted are left out. */
     public static List<String> getSavedNames() {
         List<String> names = new ArrayList<>();
-        for (String name : readList()) {
+        Set<String> listed;
+        try {
+            listed = readList();
+        } catch (IOException | RuntimeException e) {
+            log.error("Could not read the list of saved variants", e);
+            return names;
+        }
+        for (String name : listed) {
             if (Global.getSettings().fileExistsInCommon(getPath(name))) {
                 names.add(name);
             }
@@ -312,24 +331,25 @@ public class SCVE_SavedVariants {
         return names;
     }
 
-    private static Set<String> readList() {
-        try {
-            if (Global.getSettings().fileExistsInCommon(LIST_FILE)) {
-                Set<String> names = new LinkedHashSet<>();
-                for (String line : Global.getSettings().readTextFileFromCommon(LIST_FILE).split("[\\r\\n]+")) {
-                    if (!line.trim().isEmpty()) {
-                        names.add(line.trim());
-                    }
+    // doesn't return an empty list if it can't be read, or the next ship that is saved would replace the whole list
+    private static Set<String> readList() throws IOException {
+        if (Global.getSettings().fileExistsInCommon(LIST_FILE)) {
+            Set<String> names = new LinkedHashSet<>();
+            for (String line : Global.getSettings().readTextFileFromCommon(LIST_FILE).split("[\\r\\n]+")) {
+                if (!line.trim().isEmpty()) {
+                    names.add(line.trim());
                 }
-                return names;
             }
-            Set<String> names = findOlderFiles();
-            writeList(names);
             return names;
-        } catch (IOException | RuntimeException e) {
-            log.error("Could not read the list of saved variants", e);
-            return new LinkedHashSet<>();
         }
+        Set<String> names = new LinkedHashSet<>();
+        try {
+            names = findOlderFiles();
+        } catch (RuntimeException e) {
+            log.error("Could not look for older saved variants", e);
+        }
+        writeList(names);
+        return names;
     }
 
     private static void writeList(Collection<String> names) throws IOException {

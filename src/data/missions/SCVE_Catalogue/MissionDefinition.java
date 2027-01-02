@@ -30,6 +30,7 @@ import java.util.Set;
 import static data.scripts.SCVE_ComparatorUtils.memberComparator;
 import static data.scripts.SCVE_FilterUtils.blacklistedShips;
 import static data.scripts.SCVE_ModPlugin.modToHull;
+import static data.scripts.SCVE_ModPlugin.replacedVanillaHulls;
 import static data.scripts.SCVE_Utils.*;
 
 /** Shows the ships from the selected SCVE_ShipSource. */
@@ -70,7 +71,8 @@ public class MissionDefinition implements MissionDefinitionPlugin {
     private static List<String> getVanillaHullIds() {
         List<String> hullIds = new ArrayList<>();
         for (ShipHullSpecAPI hullSpec : Global.getSettings().getAllShipHullSpecs()) {
-            if (!hullSpec.getShipFilePath().startsWith("data") && validateHullSpec(hullSpec, blacklistedShips)) {
+            boolean isVanilla = !hullSpec.getShipFilePath().startsWith("data") || replacedVanillaHulls.contains(hullSpec.getHullId());
+            if (isVanilla && validateHullSpec(hullSpec, blacklistedShips)) {
                 hullIds.add(hullSpec.getHullId());
             }
         }
@@ -184,7 +186,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
         for (String name : SCVE_SavedVariants.getSavedNames()) {
             try {
                 ShipVariantAPI variant = SCVE_SavedVariants.load(name);
-                FleetMemberAPI member = Global.getFactory().createFleetMember(FleetMemberType.SHIP, variant.getHullSpec().getHullId() + HULL_SUFFIX);
+                FleetMemberAPI member = Global.getFactory().createFleetMember(FleetMemberType.SHIP, getEmptyVariantId(variant.getHullSpec()));
                 member.setVariant(variant, false, true);
                 member.setShipName(name);
                 savedShips.add(member);

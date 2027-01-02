@@ -131,8 +131,24 @@ public class SCVE_Utils {
                 && !CodexDataV2.hasUnlockedEntryForShip(shipHullSpec.getHullId());
     }
 
-    public static ListMap<String> getModToHullListMap(Set<String> blacklist) {
+    /** The empty variant of the hull. The game's own (D) hulls have none, so they get the one of the undamaged hull. */
+    public static String getEmptyVariantId(ShipHullSpecAPI shipHullSpec) {
+        return (shipHullSpec.isDefaultDHull() ? shipHullSpec.getDParentHullId() : shipHullSpec.getHullId()) + HULL_SUFFIX;
+    }
+
+    // with the slash, so that "mods/Ships" doesn't also get what is in "mods/Ships Expanded"
+    private static boolean isFromMod(String source, ModSpecAPI modSpec) {
+        return source.replace('\\', '/').contains(modSpec.getPath().replace('\\', '/') + "/");
+    }
+
+    /** @param replacedVanillaHulls vanilla hulls that a mod replaces the .ship file of are added to this */
+    public static ListMap<String> getModToHullListMap(Set<String> blacklist, Set<String> replacedVanillaHulls) {
         try {
+            // the game skips rows without a .ship file, but getHullSpec() throws an exception for them
+            Set<String> allHullIds = new HashSet<>();
+            for (ShipHullSpecAPI shipHullSpec : Global.getSettings().getAllShipHullSpecs()) {
+                allHullIds.add(shipHullSpec.getHullId());
+            }
             // create ListMap of sources (file paths) to base hulls, mods only
             ListMap<String> sourceToHullListMap = new ListMap<>();
             JSONArray array = Global.getSettings().getMergedSpreadsheetDataForMod("id", SHIP_DATA_CSV, "starsector-core");
@@ -140,10 +156,16 @@ public class SCVE_Utils {
                 JSONObject row = array.getJSONObject(i);
                 String id = row.getString("id");
                 String source = row.getString("fs_rowSource");
-                if (id.isEmpty() || source.startsWith("null")) { // block vanilla hulls
+                if (id.isEmpty() || !allHullIds.contains(id)) {
                     continue;
                 }
                 ShipHullSpecAPI shipHullSpec = Global.getSettings().getHullSpec(id);
+                if (source.startsWith("null")) { // block vanilla hulls
+                    if (shipHullSpec.getShipFilePath().startsWith("data")) {
+                        replacedVanillaHulls.add(id);
+                    }
+                    continue;
+                }
                 // double check that the csv entry isn't just an edited vanilla hull
                 if (shipHullSpec.getShipFilePath().startsWith("data") && validateHullSpec(shipHullSpec, blacklist)) {
                     sourceToHullListMap.add(source, id);
@@ -153,7 +175,7 @@ public class SCVE_Utils {
             ListMap<String> modToHullListMap = new ListMap<>();
             for (String source : sourceToHullListMap.keySet()) {
                 for (ModSpecAPI modSpec : Global.getSettings().getModManager().getEnabledModsCopy()) {
-                    if (modSpec.isUtility() || !source.contains(modSpec.getPath())) continue;
+                    if (modSpec.isUtility() || !isFromMod(source, modSpec)) continue;
                     modToHullListMap.put(modSpec.getId(), sourceToHullListMap.getList(source));
                 }
             }
@@ -224,7 +246,7 @@ public class SCVE_Utils {
                     modToWeaponListMap.put(VANILLA_CATEGORY, sourceToWeaponListMap.getList(source));
                 } else {
                     for (ModSpecAPI modSpec : Global.getSettings().getModManager().getEnabledModsCopy()) {
-                        if (modSpec.isUtility() || !source.contains(modSpec.getPath())) continue;
+                        if (modSpec.isUtility() || !isFromMod(source, modSpec)) continue;
                         modToWeaponListMap.put(modSpec.getId(), sourceToWeaponListMap.getList(source));
                     }
                 }
@@ -256,7 +278,7 @@ public class SCVE_Utils {
                     modToWingListMap.put(VANILLA_CATEGORY, sourceToWingListMap.getList(source));
                 } else {
                     for (ModSpecAPI modSpec : Global.getSettings().getModManager().getEnabledModsCopy()) {
-                        if (modSpec.isUtility() || !source.contains(modSpec.getPath())) continue;
+                        if (modSpec.isUtility() || !isFromMod(source, modSpec)) continue;
                         modToWingListMap.put(modSpec.getId(), sourceToWingListMap.getList(source));
                     }
                 }

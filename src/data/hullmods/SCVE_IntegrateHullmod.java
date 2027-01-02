@@ -5,9 +5,9 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
-import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.scripts.SCVE_FilterUtils;
 import org.apache.log4j.Logger;
 
 import java.util.ArrayList;
@@ -29,7 +29,7 @@ public class SCVE_IntegrateHullmod extends BaseHullMod {
         if (hullmods.isEmpty()) return;
         String last = hullmods.get(hullmods.size() - 1);
         ship.getVariant().removeMod(last);
-        ship.getVariant().addPermaMod(last, !Global.getSettings().getHullModSpec(last).hasTag(Tags.HULLMOD_DMOD));
+        ship.getVariant().addPermaMod(last, !SCVE_FilterUtils.isDMod(last));
     }
 
     @Override
