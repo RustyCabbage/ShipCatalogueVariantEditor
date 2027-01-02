@@ -1,5 +1,6 @@
 Unreleased
 - fixed the codex showing wrong OP costs when it's opened with F2 while a weapon, wing or hullmod filter is on
+- {Save Variant} can't be built in anymore. Rolling a random s-mod with Gacha S-Mods could save a variant nobody asked for
 
 Version 2.0.1
 - fixed the weapon, wing and hullmod filters staying on in the main menu. They changed OP costs in the codex
