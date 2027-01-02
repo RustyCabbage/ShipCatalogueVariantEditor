@@ -1,13 +1,14 @@
 Version 2.0.1
-- fixed the weapon, wing and hullmod filters staying on in the main menu. They changed OP costs in the codex
+- fixed the weapon, wing and hullmod filters staying on in the main menu. They changed OP costs in the codex when opened from there
+- fixed the codex showing wrong OP costs when it's opened with F2 while a weapon, wing or hullmod filter is on
 - loading a saved game no longer undoes what other mods changed about weapons, wings and hullmods
 - fixed saved ships with d-mods not loading in the mission, which could also hide the other saved ships
-- fixed mods getting each other's ships, weapons and wings if the name of one mod's folder starts with the other's
+- fixed a mod getting the ships, weapons and wings of another mod whose folder name starts the same
 - vanilla ships with a .ship file replaced by a mod are in the vanilla list again
 - fixed fighter wings moving to another bay in saved variants and remembered loadouts if there's an empty bay before them
 - the perma-mod tools no longer turn d-mods into s-mods when a filter shows d-mods
-- saving a variant can no longer replace the whole list of saved variants if the list can't be read
-- the mod no longer adds empty cargo to every submarket when the campaign is saved
+- the mod no longer adds empty cargo to every storage when the campaign is saved
+- this mod's own hullmods can't be built in as s-mods anymore. Rolling a random s-mod with Gacha S-Mods could pick {Save Variant}, which saved a variant nobody asked for
 
 Version 2.0.0
 - updated for 0.98.5a (RC10)
