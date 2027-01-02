@@ -145,7 +145,7 @@ public class SCVE_Utils {
     /** @param replacedVanillaHulls vanilla hulls that a mod replaces the .ship file of are added to this */
     public static ListMap<String> getModToHullListMap(Set<String> blacklist, Set<String> replacedVanillaHulls) {
         try {
-            // the game skips rows without a .ship file, but getHullSpec() throws an exception for them
+            // getHullSpec() throws an exception for ids that the game does not have
             Set<String> allHullIds = new HashSet<>();
             for (ShipHullSpecAPI shipHullSpec : Global.getSettings().getAllShipHullSpecs()) {
                 allHullIds.add(shipHullSpec.getHullId());
