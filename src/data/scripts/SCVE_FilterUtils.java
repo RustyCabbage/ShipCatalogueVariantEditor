@@ -38,7 +38,10 @@ public class SCVE_FilterUtils {
     private static boolean shipFilterUsed = false;
     private static String currentModId = null;
     private static boolean keysIgnored = false;
-    private static boolean loadoutUnhidden = false;
+    // what has its usual cost although the filters hide it, because the ship in the refit screen has it
+    private static final Set<String> unhiddenWeapons = new HashSet<>(), unhiddenWings = new HashSet<>();
+    // the same from before the codex was opened
+    private static final Set<String> pausedWeapons = new HashSet<>(), pausedWings = new HashSet<>();
     private static boolean specsChanged = false; // whether the filters are on right now
 
     /** Call after setFilter() when the mission's ships come from the custom filter. */
@@ -107,6 +110,30 @@ public class SCVE_FilterUtils {
         filterSpecs(currentModId);
     }
 
+    /** Turns off the filters while the codex is open on top of the mission or refit screen. Returns whether they were on. */
+    static boolean pauseFiltersForCodex() {
+        if (!specsChanged) {
+            return false;
+        }
+        pausedWeapons.clear();
+        pausedWeapons.addAll(unhiddenWeapons);
+        pausedWings.clear();
+        pausedWings.addAll(unhiddenWings);
+        restoreSpecs();
+        return true;
+    }
+
+    /** Turns them on again exactly as they were, since the refit screen can still be open. */
+    static void resumeFiltersAfterCodex() {
+        filterSpecs(currentModId);
+        for (String weaponId : pausedWeapons) {
+            unhideWeapon(Global.getSettings().getWeaponSpec(weaponId));
+        }
+        for (String wingId : pausedWings) {
+            unhideWing(Global.getSettings().getFighterWingSpec(wingId));
+        }
+    }
+
     private static void filterSpecs(String modId) {
         if (!specsChanged) {
             getOriginalData(); // again, since other mods can have changed something after the game was started
@@ -118,7 +145,8 @@ public class SCVE_FilterUtils {
 
     // specs that were added while the filters were on aren't in the maps
     private static void restoreSpecs() {
-        loadoutUnhidden = false;
+        unhiddenWeapons.clear();
+        unhiddenWings.clear();
         if (!specsChanged) {
             return;
         }
@@ -165,30 +193,40 @@ public class SCVE_FilterUtils {
 
     /** Call when the refit screen shows another ship. Returns whether any costs changed. */
     static boolean updateLoadoutInRefit(ShipVariantAPI variant) {
-        if (loadoutUnhidden) { // the last ship's
+        if (isLoadoutUnhidden()) { // the last ship's
             applyInRefit(variant);
             return true;
         }
         unhideLoadout(variant);
-        return loadoutUnhidden;
+        return isLoadoutUnhidden();
+    }
+
+    private static boolean isLoadoutUnhidden() {
+        return !unhiddenWeapons.isEmpty() || !unhiddenWings.isEmpty();
+    }
+
+    private static void unhideWeapon(WeaponSpecAPI weaponSpec) {
+        Float cost = (weaponSpec == null) ? null : ORIGINAL_WEAPON_OP_COST_MAP.get(weaponSpec.getWeaponId());
+        if (cost != null && weaponSpec.getOrdnancePointCost(null) != cost) {
+            weaponSpec.setOrdnancePointCost(cost);
+            unhiddenWeapons.add(weaponSpec.getWeaponId());
+        }
+    }
+
+    private static void unhideWing(FighterWingSpecAPI wingSpec) {
+        Float cost = (wingSpec == null) ? null : ORIGINAL_WING_OP_COST_MAP.get(wingSpec.getId());
+        if (cost != null && wingSpec.getOpCost(null) != cost) {
+            wingSpec.setOpCost(cost);
+            unhiddenWings.add(wingSpec.getId());
+        }
     }
 
     private static void unhideLoadout(ShipVariantAPI variant) {
         for (String slotId : variant.getFittedWeaponSlots()) {
-            WeaponSpecAPI weaponSpec = variant.getWeaponSpec(slotId);
-            Float cost = (weaponSpec == null) ? null : ORIGINAL_WEAPON_OP_COST_MAP.get(weaponSpec.getWeaponId());
-            if (cost != null && weaponSpec.getOrdnancePointCost(null) != cost) {
-                weaponSpec.setOrdnancePointCost(cost);
-                loadoutUnhidden = true;
-            }
+            unhideWeapon(variant.getWeaponSpec(slotId));
         }
         for (String wingId : variant.getFittedWings()) {
-            FighterWingSpecAPI wingSpec = Global.getSettings().getFighterWingSpec(wingId);
-            Float cost = ORIGINAL_WING_OP_COST_MAP.get(wingId);
-            if (wingSpec != null && cost != null && wingSpec.getOpCost(null) != cost) {
-                wingSpec.setOpCost(cost);
-                loadoutUnhidden = true;
-            }
+            unhideWing(Global.getSettings().getFighterWingSpec(wingId));
         }
         for (String slotId : variant.getStationModules().keySet()) {
             ShipVariantAPI module = variant.getModuleVariant(slotId);

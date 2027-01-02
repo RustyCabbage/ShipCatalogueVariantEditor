@@ -57,7 +57,7 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
         }
         if (!withFilters) {
             filteredMember = null;
-        } else if (member != filteredMember && refit.getCurrentVariant() != null) {
+        } else if (member != filteredMember && !SCVE_FilterResetPlugin.isPausedForCodex() && refit.getCurrentVariant() != null) {
             filteredMember = member;
             if (SCVE_FilterUtils.updateLoadoutInRefit(refit.getCurrentVariant())) {
                 redraw(refit);
