@@ -2,6 +2,8 @@ package data.scripts;
 
 import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.SectorAPI;
+import com.fs.starfarer.api.campaign.listeners.CodexEventListener;
 import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.LabelAPI;
@@ -30,6 +32,7 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
     private static LabelAPI missionTitle = null;
     private static String filteredMission = null;
     private static boolean paused = false; // the filters are off because the main menu is shown
+    private static boolean pausedForCodex = false; // or because the codex is open on top of the mission or refit screen
 
     private static final float CHECK_INTERVAL = 0.1f;
     private static boolean canCheckScreen = true;
@@ -39,6 +42,11 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
     static void reportFiltersSet() {
         filtersChanged = true;
         paused = false;
+        pausedForCodex = false;
+    }
+
+    static boolean isPausedForCodex() {
+        return pausedForCodex;
     }
 
     /** Whether the selected mission is from this mod. Only for the main menu. */
@@ -52,10 +60,18 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
         missionTitle = null;
         filteredMission = null;
         paused = false;
+        pausedForCodex = false;
     }
 
     @Override
     public void advance(float amount, List<InputEventAPI> events) {
+        if (pausedForCodex) { // also in battles, where the codex can be opened too
+            if (Global.getSettings().isShowingCodex()) {
+                return;
+            }
+            pausedForCodex = false;
+            SCVE_FilterUtils.resumeFiltersAfterCodex();
+        }
         if (Global.getCurrentState() != GameState.TITLE) {
             return;
         }
@@ -75,8 +91,32 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
             timer -= amount;
             if (timer <= 0f) {
                 timer = CHECK_INTERVAL;
+                addCodexListener();
                 checkScreen();
             }
+        }
+    }
+
+    // F2 opens the codex on top of any screen, and it looks up the costs as soon as it's open. Listeners are called right
+    // before that. They belong to the campaign, and the title screen has an empty one that the game sometimes replaces
+    private static void addCodexListener() {
+        SectorAPI sector = Global.getSector();
+        if (sector != null && !sector.getListenerManager().hasListenerOfClass(CodexListener.class)) {
+            sector.getListenerManager().addListener(new CodexListener(), true);
+        }
+    }
+
+    private static class CodexListener implements CodexEventListener {
+        @Override
+        public void reportAboutToOpenCodex() {
+            if (SCVE_FilterUtils.pauseFiltersForCodex()) {
+                pausedForCodex = true;
+            }
+        }
+
+        // the codex is still fading out, so advance() waits until it's gone
+        @Override
+        public void reportClosedCodex() {
         }
     }
 
