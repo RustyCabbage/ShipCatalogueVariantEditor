@@ -7,7 +7,7 @@
     {
         "major":2,
         "minor":0,
-        "patch":"0"
+        "patch":"1"
     },
     "directDownloadURL":"https://github.com/RustyCabbage/ShipCatalogueVariantEditor/releases/latest/download/SCVE.zip",
     "changelogURL":"https://raw.githubusercontent.com/RustyCabbage/ShipCatalogueVariantEditor/main/changelog.txt"
