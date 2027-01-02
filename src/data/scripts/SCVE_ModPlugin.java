@@ -67,7 +67,7 @@ public class SCVE_ModPlugin extends BaseModPlugin {
         }
     }
 
-    // the new sector's fleets get their weapons before onGameLoad(), so the filters' costs have to be gone by then
+    // onGameLoad() also does this, but it runs after the rest of the new game is set up
     @Override
     public void onNewGame() {
         SCVE_FilterUtils.restoreOriginalData();

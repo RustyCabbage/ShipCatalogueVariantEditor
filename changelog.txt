@@ -1,5 +1,5 @@
 Version 2.0.1
-- fixed the weapon, wing and hullmod filters staying on in the main menu. They changed OP costs in the codex, and fleets in a new game could be generated without weapons
+- fixed the weapon, wing and hullmod filters staying on in the main menu. They changed OP costs in the codex
 - loading a saved game no longer undoes what other mods changed about weapons, wings and hullmods
 - fixed saved ships with d-mods not loading in the mission, which could also hide the other saved ships
 - fixed mods getting each other's ships, weapons and wings if the name of one mod's folder starts with the other's
