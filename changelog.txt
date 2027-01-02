@@ -6,7 +6,6 @@ Version 2.0.1
 - vanilla ships with a .ship file replaced by a mod are in the vanilla list again
 - fixed fighter wings moving to another bay in saved variants and remembered loadouts if there's an empty bay before them
 - the perma-mod tools no longer turn d-mods into s-mods when a filter shows d-mods
-- saving a variant can no longer replace the whole list of saved variants if the list can't be read
 - the mod no longer adds empty cargo to every storage when the campaign is saved
 
 Version 2.0.0
