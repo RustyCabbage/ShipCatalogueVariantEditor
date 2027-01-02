@@ -45,6 +45,9 @@ class SCVE_RefitButtons extends BaseCustomUIPanelPlugin {
         UIPanelAPI refitTab = UIFinder.getRefitTab();
         BoxedRefitTab refit = (refitTab == null) ? null : BoxedRefitTab.get(refitTab);
         FleetMemberAPI member = (refit == null) ? null : refit.getCurrentMember();
+        if (member == null) {
+            filteredMember = null; // the filters can be turned off and on again before the same ship is opened again
+        }
         if (member == null
                 || member.isFighterWing()
                 || ReflectionUtils.invoke(refitTab, "getParentData") != null // a module; the main ship is saved with all of them

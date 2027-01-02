@@ -68,7 +68,8 @@ public class SCVE_MissionLoadouts {
     /** Adds a ship with this variant, or empty if it's null. Changes to it aren't remembered. */
     public static FleetMemberAPI addShip(MissionDefinitionAPI api, String hullId, ShipVariantAPI variant, String name, boolean flagship) {
         // don't use api.addFleetMember() because then the ships start at 0 CR
-        FleetMemberAPI ship = api.addToFleet(FleetSide.PLAYER, hullId + HULL_SUFFIX, FleetMemberType.SHIP, name, flagship);
+        String emptyVariantId = variant == null ? hullId + HULL_SUFFIX : SCVE_Utils.getEmptyVariantId(variant.getHullSpec());
+        FleetMemberAPI ship = api.addToFleet(FleetSide.PLAYER, emptyVariantId, FleetMemberType.SHIP, name, flagship);
         if (variant == null) {
             if (!flagship && ship.getVariant().getHullVariantId().equals(hullId + HULL_SUFFIX)) {
                 return ship;

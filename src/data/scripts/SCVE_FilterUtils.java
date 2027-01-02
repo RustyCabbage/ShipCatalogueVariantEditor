@@ -30,6 +30,7 @@ public class SCVE_FilterUtils {
     public static HashMap<String, ArrayList<Boolean>> ORIGINAL_HULLMOD_QUALITIES_MAP = new HashMap<>();
     public static HashMap<String, String> ORIGINAL_HULLMOD_NAMES_MAP = new HashMap<>();
     public static HashMap<String, ArrayList<Integer>> ORIGINAL_HULLMOD_OP_COST_MAP = new HashMap<>();
+    private static final HashMap<String, Set<String>> ORIGINAL_HULLMOD_UI_TAGS_MAP = new HashMap<>();
     public static final int CUSTOM_FILTER = 4; // for weapons and wings, and for hullmods
 
     private static final String GachaSMods_MOD_ID = "GachaSMods";
@@ -38,6 +39,7 @@ public class SCVE_FilterUtils {
     private static String currentModId = null;
     private static boolean keysIgnored = false;
     private static boolean loadoutUnhidden = false;
+    private static boolean specsChanged = false; // whether the filters are on right now
 
     /** Call after setFilter() when the mission's ships come from the custom filter. */
     public static void reportShipFilterUsed() {
@@ -58,6 +60,7 @@ public class SCVE_FilterUtils {
         return !keysIgnored && Keyboard.isKeyDown(key);
     }
 
+    /** Remembers the specs to undo the filters later. Only while they're off. */
     public static void getOriginalData() {
         for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
             Set<String> weaponTags = new HashSet<>(weapon.getTags()); // need to create a copy of the set, or it gets wiped later
@@ -73,6 +76,7 @@ public class SCVE_FilterUtils {
             if (hullModSpec.getId().startsWith(GachaSMods_MOD_ID)) continue;
             ORIGINAL_HULLMOD_QUALITIES_MAP.put(hullModSpec.getId(),
                                                new ArrayList<>(Arrays.asList(hullModSpec.hasTag(Tags.HULLMOD_DMOD), hullModSpec.isHidden(), hullModSpec.isHiddenEverywhere())));
+            ORIGINAL_HULLMOD_UI_TAGS_MAP.put(hullModSpec.getId(), new HashSet<>(hullModSpec.getUITags()));
             ORIGINAL_HULLMOD_NAMES_MAP.put(hullModSpec.getId(), hullModSpec.getDisplayName());
             ORIGINAL_HULLMOD_OP_COST_MAP.put(hullModSpec.getId(),
                                              new ArrayList<>(Arrays.asList(
@@ -81,44 +85,71 @@ public class SCVE_FilterUtils {
         }
     }
 
-    public static void restoreOriginalData(boolean restoreWeapons, boolean restoreWings, boolean restoreHullmods) {
+    /** Undoes the filters. Does nothing if they're off, or it would undo what other mods changed since. */
+    public static void restoreOriginalData() {
         SCVE_FilterResetPlugin.reportFiltersRestored();
-        restoreSpecs(restoreWeapons, restoreWings, restoreHullmods);
+        restoreSpecs();
     }
 
-    private static void restoreSpecs(boolean restoreWeapons, boolean restoreWings, boolean restoreHullmods) {
+    /** Whether it's a d-mod, also while a filter shows them as usual hullmods. */
+    public static boolean isDMod(String hullModId) {
+        List<Boolean> qualities = ORIGINAL_HULLMOD_QUALITIES_MAP.get(hullModId);
+        return (specsChanged && qualities != null) ? qualities.get(0) : Global.getSettings().getHullModSpec(hullModId).hasTag(Tags.HULLMOD_DMOD);
+    }
+
+    /** Turns off the filters while the player is in the main menu. */
+    static void pauseFilters() {
+        restoreSpecs();
+    }
+
+    /** Turns them on again when the player goes back to the mission. */
+    static void resumeFilters() {
+        filterSpecs(currentModId);
+    }
+
+    private static void filterSpecs(String modId) {
+        if (!specsChanged) {
+            getOriginalData(); // again, since other mods can have changed something after the game was started
+            specsChanged = true;
+        }
+        filterWeaponsAndWings(weaponWingFilter, modId);
+        addExtraHullMods(hullModFilter);
+    }
+
+    // specs that were added while the filters were on aren't in the maps
+    private static void restoreSpecs() {
         loadoutUnhidden = false;
-        if (restoreWeapons) {
-            for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
-                weapon.getTags().clear();
-                weapon.getTags().addAll(ORIGINAL_WEAPON_TAGS_MAP.get(weapon.getWeaponId()));
-                weapon.setOrdnancePointCost(ORIGINAL_WEAPON_OP_COST_MAP.get(weapon.getWeaponId()));
-            }
+        if (!specsChanged) {
+            return;
         }
-        if (restoreWings) {
-            for (FighterWingSpecAPI wing : Global.getSettings().getAllFighterWingSpecs()) {
-                wing.getTags().clear();
-                wing.getTags().addAll(ORIGINAL_WING_TAGS_MAP.get(wing.getId()));
-                wing.setOpCost(ORIGINAL_WING_OP_COST_MAP.get(wing.getId()));
-            }
+        specsChanged = false;
+        for (WeaponSpecAPI weapon : Global.getSettings().getAllWeaponSpecs()) {
+            if (!ORIGINAL_WEAPON_TAGS_MAP.containsKey(weapon.getWeaponId())) continue;
+            weapon.getTags().clear();
+            weapon.getTags().addAll(ORIGINAL_WEAPON_TAGS_MAP.get(weapon.getWeaponId()));
+            weapon.setOrdnancePointCost(ORIGINAL_WEAPON_OP_COST_MAP.get(weapon.getWeaponId()));
         }
-        if (restoreHullmods) {
-            for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
-                if (hullModSpec.getId().startsWith(GachaSMods_MOD_ID)) continue;
+        for (FighterWingSpecAPI wing : Global.getSettings().getAllFighterWingSpecs()) {
+            if (!ORIGINAL_WING_TAGS_MAP.containsKey(wing.getId())) continue;
+            wing.getTags().clear();
+            wing.getTags().addAll(ORIGINAL_WING_TAGS_MAP.get(wing.getId()));
+            wing.setOpCost(ORIGINAL_WING_OP_COST_MAP.get(wing.getId()));
+        }
+        for (HullModSpecAPI hullModSpec : Global.getSettings().getAllHullModSpecs()) {
+            ArrayList<Boolean> hullModQualities = ORIGINAL_HULLMOD_QUALITIES_MAP.get(hullModSpec.getId());
+            if (hullModQualities == null) continue; // also the ones from Gacha S-Mods
+            if (hullModQualities.get(0)) hullModSpec.addTag(Tags.HULLMOD_DMOD);
+            hullModSpec.setHidden(hullModQualities.get(1));
+            hullModSpec.setHiddenEverywhere(hullModQualities.get(2));
+            hullModSpec.getUITags().retainAll(ORIGINAL_HULLMOD_UI_TAGS_MAP.get(hullModSpec.getId()));
 
-                ArrayList<Boolean> hullModQualities = ORIGINAL_HULLMOD_QUALITIES_MAP.get(hullModSpec.getId());
-                if (hullModQualities.get(0)) hullModSpec.addTag(Tags.HULLMOD_DMOD);
-                hullModSpec.setHidden(hullModQualities.get(1));
-                hullModSpec.setHiddenEverywhere(hullModQualities.get(2));
+            hullModSpec.setDisplayName(ORIGINAL_HULLMOD_NAMES_MAP.get(hullModSpec.getId()));
 
-                hullModSpec.setDisplayName(ORIGINAL_HULLMOD_NAMES_MAP.get(hullModSpec.getId()));
-
-                ArrayList<Integer> hullModCosts = ORIGINAL_HULLMOD_OP_COST_MAP.get(hullModSpec.getId());
-                hullModSpec.setFrigateCost(hullModCosts.get(0));
-                hullModSpec.setDestroyerCost(hullModCosts.get(1));
-                hullModSpec.setCruiserCost(hullModCosts.get(2));
-                hullModSpec.setCapitalCost(hullModCosts.get(3));
-            }
+            ArrayList<Integer> hullModCosts = ORIGINAL_HULLMOD_OP_COST_MAP.get(hullModSpec.getId());
+            hullModSpec.setFrigateCost(hullModCosts.get(0));
+            hullModSpec.setDestroyerCost(hullModCosts.get(1));
+            hullModSpec.setCruiserCost(hullModCosts.get(2));
+            hullModSpec.setCapitalCost(hullModCosts.get(3));
         }
     }
 
@@ -127,9 +158,8 @@ public class SCVE_FilterUtils {
      * the refit screen already has keeps its usual cost, since the huge cost of filtered items would ruin its OP.
      */
     static void applyInRefit(ShipVariantAPI variant) {
-        restoreSpecs(true, true, true);
-        filterWeaponsAndWings(weaponWingFilter, currentModId);
-        addExtraHullMods(hullModFilter);
+        restoreSpecs();
+        filterSpecs(currentModId);
         unhideLoadout(variant);
     }
 
@@ -198,7 +228,7 @@ public class SCVE_FilterUtils {
      */
     // todo separate weapons and wings?
     public static Vector3f setFilter(MissionDefinitionAPI api, String modId, boolean applyFilter) {
-        restoreOriginalData(true, true, true);
+        restoreOriginalData();
         if (globalFirstLoad || isKeyDown(Keyboard.KEY_SPACE)) {
             shipFilter = DEFAULT_SHIP_FILTER;
             weaponWingFilter = DEFAULT_WEAPON_WING_FILTER;
@@ -245,8 +275,7 @@ public class SCVE_FilterUtils {
     public static void applyFilter(MissionDefinitionAPI api, String modId) {
         blacklistedShips = getFilteredShips(shipFilter);
         blacklistedShips.addAll(allModules);
-        filterWeaponsAndWings(weaponWingFilter, modId);
-        addExtraHullMods(hullModFilter);
+        filterSpecs(modId);
         createFilterBriefing(api);
     }
 

@@ -29,10 +29,16 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
     private static boolean filtersChanged = false;
     private static LabelAPI missionTitle = null;
     private static String filteredMission = null;
+    private static boolean paused = false; // the filters are off because the main menu is shown
+
+    private static final float CHECK_INTERVAL = 0.1f;
+    private static boolean canCheckScreen = true;
+    private float timer = 0f;
 
     /** Call when a mission from this mod changes the filters. */
     static void reportFiltersSet() {
         filtersChanged = true;
+        paused = false;
     }
 
     /** Whether the selected mission is from this mod. Only for the main menu. */
@@ -45,6 +51,7 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
         filtersChanged = false;
         missionTitle = null;
         filteredMission = null;
+        paused = false;
     }
 
     @Override
@@ -63,8 +70,53 @@ public class SCVE_FilterResetPlugin extends BaseEveryFrameCombatPlugin {
             }
         } else if (missionTitle != null && !filteredMission.equals(missionTitle.getText())) {
             log.info("Undoing the filters for " + missionTitle.getText());
-            SCVE_FilterUtils.restoreOriginalData(true, true, true);
+            SCVE_FilterUtils.restoreOriginalData();
+        } else if (missionTitle != null && canCheckScreen) {
+            timer -= amount;
+            if (timer <= 0f) {
+                timer = CHECK_INTERVAL;
+                checkScreen();
+            }
         }
+    }
+
+    // the codex, new games and saved games are opened from the main menu, and the filters would change those too. The
+    // selected mission stays selected, and the game doesn't load it again when the player goes back to it
+    private static void checkScreen() {
+        boolean menuShown = false, missionsShown = false;
+        try {
+            for (UIComponentAPI child : Global.getSettings().getScreenPanel().getChildrenCopy2()) {
+                if (callIfPresent(child, "getMainMenu") != null) {
+                    menuShown = isShown(child);
+                }
+                Object detail = callIfPresent(child, "getMissionDetail");
+                if (detail instanceof UIPanelAPI) {
+                    missionsShown = isShown(child);
+                    // the game makes a new mission screen after every battle
+                    LabelAPI title = findLabel((UIPanelAPI) detail, MISSION_TITLE_PREFIX);
+                    if (title != null) {
+                        missionTitle = title; // if it's another mission, the filters are undone in the next frame
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            canCheckScreen = false;
+            log.warn("Could not look up what is shown. The filters will stay on in the main menu", t);
+            return;
+        }
+        if (menuShown && !paused) {
+            SCVE_FilterUtils.pauseFilters();
+            paused = true;
+        } else if (paused && missionsShown && !menuShown) {
+            SCVE_FilterUtils.resumeFilters();
+            paused = false;
+        }
+    }
+
+    private static boolean isShown(UIComponentAPI component) throws Throwable {
+        Object fader = callIfPresent(component, "getFader");
+        return !Boolean.TRUE.equals(callIfPresent(fader, "isFadingOut"))
+                && (Boolean.TRUE.equals(callIfPresent(fader, "isFadingIn")) || (Float) callIfPresent(fader, "getBrightness") > 0f);
     }
 
     // the panel with the selected mission's title and fleet. It's inside a frame that the API can't look into, so this
