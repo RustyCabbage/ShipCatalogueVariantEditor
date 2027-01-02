@@ -133,7 +133,8 @@ public class SCVE_Utils {
 
     /** The empty variant of the hull. The game's own (D) hulls have none, so they get the one of the undamaged hull. */
     public static String getEmptyVariantId(ShipHullSpecAPI shipHullSpec) {
-        return (shipHullSpec.isDefaultDHull() ? shipHullSpec.getDParentHullId() : shipHullSpec.getHullId()) + HULL_SUFFIX;
+        String parentId = shipHullSpec.isDefaultDHull() ? shipHullSpec.getDParentHullId() : null;
+        return (parentId == null ? shipHullSpec.getHullId() : parentId) + HULL_SUFFIX;
     }
 
     // with the slash, so that "mods/Ships" doesn't also get what is in "mods/Ships Expanded"

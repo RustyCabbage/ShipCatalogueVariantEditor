@@ -1,4 +1,4 @@
-Unreleased
+Version 2.0.1
 - fixed the game not starting when a mod has a line in ship_data.csv for a ship without a .ship file
 - fixed the weapon, wing and hullmod filters staying on in the main menu. They changed OP costs in the codex, and fleets in a new game could be generated without weapons
 - loading a saved game no longer undoes what other mods changed about weapons, wings and hullmods

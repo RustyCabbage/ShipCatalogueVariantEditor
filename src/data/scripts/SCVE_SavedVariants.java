@@ -347,6 +347,7 @@ public class SCVE_SavedVariants {
             names = findOlderFiles();
         } catch (RuntimeException e) {
             log.error("Could not look for older saved variants", e);
+            return names; // without writing the list, so that it tries again next time
         }
         writeList(names);
         return names;
